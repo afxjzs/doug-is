@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFL Standalone Games Calendar</title>
+<meta name="description" content="A calendar you can subscribe to with every NFL game that has the TV to itself: night games, holidays, games abroad and the playoffs. It updates itself.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..900&display=swap">
+<style>
+  :root {
+    --bg: #101317;
+    --line: rgba(255, 255, 255, .14);
+    --text: #f4f1e9;
+    --muted: #aeb6bf;
+    --green: #36d07f;
+    --gold: #f5c45b;
+    --red: #ff7869;
+    --blue: #60a5fa;
+    --gutter: clamp(18px, 4.5vw, 58px);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(140deg, rgba(54, 208, 127, .10), transparent 34%),
+      linear-gradient(320deg, rgba(96, 165, 250, .10), transparent 36%),
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, .08), transparent 32%),
+      var(--bg);
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .45;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .028) 1px, transparent 1px);
+    background-size: clamp(40px, 7vw, 72px) clamp(40px, 7vw, 72px);
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 58px) var(--gutter) clamp(40px, 6vw, 72px);
+  }
+
+  /* ---------- header ---------- */
+
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: clamp(16px, 3vw, 28px);
+    align-items: start;
+    padding-bottom: clamp(20px, 3vw, 30px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .kicker {
+    color: var(--green);
+    font-size: clamp(13px, 2vw, 22px);
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    margin: 0;
+    max-width: 15ch;
+    font-size: clamp(34px, 6.3vw, 68px);
+    line-height: .94;
+    font-weight: 900;
+    letter-spacing: -.015em;
+  }
+
+  .subtitle {
+    margin: clamp(12px, 1.6vw, 16px) 0 0;
+    color: var(--muted);
+    font-size: clamp(15px, 2.3vw, 25px);
+    line-height: 1.28;
+    max-width: 40ch;
+    font-weight: 600;
+  }
+
+  .badge {
+    width: clamp(84px, 15vw, 164px);
+    aspect-ratio: 1;
+    border: 2px solid rgba(255, 255, 255, .22);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+  }
+
+  .badge strong {
+    display: block;
+    font-size: clamp(28px, 4.8vw, 52px);
+    line-height: .86;
+    text-align: center;
+  }
+
+  .badge span {
+    display: block;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: clamp(9px, 1.4vw, 15px);
+    line-height: 1.2;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  /* ---------- sections ---------- */
+
+  section { margin-top: clamp(28px, 3.5vw, 40px); }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: clamp(18px, 2.4vw, 26px);
+    font-weight: 900;
+    letter-spacing: -.01em;
+    margin: 0 0 clamp(12px, 1.6vw, 16px);
+  }
+
+  .dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 22px rgba(54, 208, 127, .65);
+  }
+
+  .dot.gold { background: var(--gold); box-shadow: 0 0 22px rgba(245, 196, 91, .55); }
+  .dot.blue { background: var(--blue); box-shadow: 0 0 22px rgba(96, 165, 250, .58); }
+
+  .card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .035));
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: clamp(16px, 2vw, 22px);
+  }
+
+  /* ---------- subscribe ---------- */
+
+  .feed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .feed code {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(54, 208, 127, .35);
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .28);
+    color: var(--green);
+    font: 700 clamp(14px, 1.8vw, 18px)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .08);
+    color: var(--text);
+    padding: 12px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn.primary { background: var(--green); border-color: var(--green); color: #0b1a12; }
+
+  @media (hover: hover) {
+    .btn:hover { border-color: rgba(255, 255, 255, .45); }
+    .btn.primary:hover { filter: brightness(1.08); }
+  }
+
+  .copy-status { min-height: 1.3em; margin: 8px 0 0; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .copy-status.bad { color: var(--red); }
+
+  .how-to {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .how-to div {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    color: var(--muted);
+    font-size: clamp(14px, 1.5vw, 16px);
+    line-height: 1.35;
+    font-weight: 600;
+  }
+
+  .how-to strong { display: block; color: var(--text); font-weight: 900; margin-bottom: 4px; }
+
+  /* ---------- upcoming games ---------- */
+
+  .games {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .games li {
+    display: grid;
+    grid-template-columns: 170px 1fr auto;
+    gap: clamp(12px, 1.7vw, 18px);
+    padding: 14px clamp(14px, 1.7vw, 18px);
+    border-bottom: 1px solid rgba(255, 255, 255, .09);
+    align-items: center;
+  }
+
+  .games li:last-child { border-bottom: 0; }
+
+  .when { font-size: clamp(15px, 1.7vw, 18px); font-weight: 900; color: var(--gold); line-height: 1.2; }
+  .when small { display: block; color: var(--muted); font-size: 14px; font-weight: 800; margin-top: 3px; }
+
+  .matchup { font-size: clamp(16px, 2vw, 21px); line-height: 1.12; font-weight: 900; letter-spacing: -.01em; }
+  .matchup .round { display: block; color: var(--green); font-size: 12px; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 4px; }
+  .venue { margin-top: 5px; color: var(--muted); font-size: clamp(13px, 1.5vw, 15px); font-weight: 600; }
+
+  .tv {
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .state {
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .state.error { border-color: rgba(255, 120, 105, .35); background: rgba(255, 120, 105, .08); color: #f1cfc9; }
+
+  /* ---------- rules ---------- */
+
+  .rules { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: clamp(15px, 1.7vw, 18px); line-height: 1.45; font-weight: 600; }
+  .rules li + li { margin-top: 8px; }
+  .rules strong { color: var(--text); }
+
+  /* ---------- footer ---------- */
+
+  footer {
+    margin-top: clamp(28px, 3.5vw, 40px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 30px;
+    color: rgba(244, 241, 233, .58);
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    font-size: clamp(12px, 1.3vw, 14px);
+    line-height: 1.35;
+    font-weight: 700;
+  }
+
+  @media (max-width: 700px) {
+    .games li { grid-template-columns: 1fr; gap: 6px; }
+    .when small { display: inline; margin-left: 8px; }
+    .tv { justify-self: start; }
+  }
+
+  @media (max-width: 560px) {
+    header { grid-template-columns: 1fr; }
+    .badge { justify-self: start; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div>
+      <div class="kicker">Calendar Feed</div>
+      <h1>NFL Standalone Games</h1>
+      <p class="subtitle">Every NFL game with the TV to itself, in one calendar you subscribe to once. It keeps up as the league sets flex games and playoff times.</p>
+    </div>
+    <div class="badge">
+      <div>
+        <strong>1</strong>
+        <span>game on<br>at a time</span>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2 class="section-title"><span class="dot"></span>Subscribe</h2>
+    <div class="card">
+      <div class="feed">
+        <code id="feed-url">https://afx.cc/cal/nfl.ics</code>
+        <button class="btn primary" id="copy" type="button">Copy link</button>
+        <a class="btn" href="webcal://afx.cc/cal/nfl.ics">Open in Apple Calendar</a>
+      </div>
+      <p class="copy-status" id="copy-status" aria-live="polite"></p>
+      <div class="how-to">
+        <div><strong>Google Calendar</strong>On the web, click + next to "Other calendars", choose "From URL" and paste the link. Google checks for changes a few times a day.</div>
+        <div><strong>Apple Calendar</strong>Use the button above, or File → New Calendar Subscription and paste the link.</div>
+        <div><strong>Outlook</strong>Add calendar → Subscribe from web, then paste the link.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span class="dot gold"></span>Coming Up</h2>
+    <p class="state" id="games-state">Loading the feed…</p>
+    <ol class="games" id="games" aria-label="Upcoming standalone games" hidden></ol>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span class="dot blue"></span>How It Picks Games</h2>
+    <div class="card">
+      <ul class="rules">
+        <li>A game makes the list when <strong>no other game kicks off within three hours of it</strong>. That covers Thursday, Sunday and Monday nights, Thanksgiving, Christmas, games abroad, late-season Saturdays, a lone late-afternoon game, and the playoffs.</li>
+        <li>A game with no set time (flex games, Week 18, playoff slots) joins the calendar as soon as the NFL sets the time.</li>
+        <li>Only games from today on. Times above are Pacific; your calendar app shows them in your own time zone.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div>Schedule data from ESPN. The feed rebuilds every six hours.</div>
+    <div>Kickoff times can change with flex scheduling.</div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const FEED = "https://afx.cc/cal/nfl.ics"
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+  // ---- copy button: report failure instead of pretending it worked ----
+  const status = document.getElementById("copy-status")
+  document.getElementById("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(FEED)
+      status.className = "copy-status"
+      status.textContent = "Copied."
+    } catch (err) {
+      status.className = "copy-status bad"
+      status.textContent = "Couldn't copy (" + err.message + "). Select the link and copy it by hand."
+    }
+  })
+
+  // ---- the feed ----
+  const unescape = (s) => s.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1")
+
+  function parseEvents(text) {
+    if (!text.startsWith("BEGIN:VCALENDAR")) throw new Error("the response is not a calendar")
+    const lines = text.replace(/\r\n[ \t]/g, "").split(/\r?\n/) // unfold folded lines
+    const events = []
+    let cur = null
+    for (const line of lines) {
+      if (line === "BEGIN:VEVENT") cur = {}
+      else if (line === "END:VEVENT") { events.push(cur); cur = null }
+      else if (cur) {
+        const i = line.indexOf(":")
+        if (i < 0) continue
+        const key = line.slice(0, i).split(";")[0]
+        cur[key] = line.slice(i + 1)
+      }
+    }
+    return events.map((e) => {
+      // DTSTART;TZID=America/Los_Angeles:YYYYMMDDTHHMMSS. The feed writes Pacific wall-clock time.
+      const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/.exec(e.DTSTART || "")
+      if (!m || !e.SUMMARY) throw new Error("an event is missing its start time or title")
+      const [y, mo, d, h, mi] = m.slice(1).map(Number)
+      const weekday = DAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]
+      const hour12 = ((h + 11) % 12) + 1
+      let title = unescape(e.SUMMARY)
+      let tv = ""
+      const tvMatch = /^(.*) \(([^()]*)\)$/.exec(title)
+      if (tvMatch) { title = tvMatch[1]; tv = tvMatch[2] }
+      let round = ""
+      const roundMatch = /^([^:]+): (.*)$/.exec(title)
+      if (roundMatch) { round = roundMatch[1]; title = roundMatch[2] }
+      return {
+        day: `${weekday}, ${MONTHS[mo - 1]} ${d}`,
+        time: `${hour12}:${String(mi).padStart(2, "0")} ${h < 12 ? "AM" : "PM"} PT`,
+        title, round, tv,
+        venue: unescape(e.LOCATION || ""),
+      }
+    })
+  }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag)
+    if (cls) n.className = cls
+    if (text) n.textContent = text
+    return n
+  }
+
+  function render(games) {
+    const list = document.getElementById("games")
+    const state = document.getElementById("games-state")
+    if (games.length === 0) {
+      state.textContent = "No standalone games with a set time right now. Check back as the schedule fills in."
+      return
+    }
+    for (const g of games) {
+      const li = el("li")
+      const when = el("div", "when", g.day)
+      when.append(el("small", "", g.time))
+      const matchup = el("div", "matchup")
+      if (g.round) matchup.append(el("span", "round", g.round))
+      matchup.append(g.title)
+      const mid = el("div")
+      mid.append(matchup)
+      if (g.venue) mid.append(el("div", "venue", g.venue))
+      li.append(when, mid)
+      if (g.tv) li.append(el("span", "tv", g.tv))
+      list.append(li)
+    }
+    state.hidden = true
+    list.hidden = false
+  }
+
+  function showError(err) {
+    const state = document.getElementById("games-state")
+    state.className = "state error"
+    state.setAttribute("role", "alert")
+    state.textContent = "Couldn't load the game list right now (" + err.message + "). The calendar link above still works."
+    console.error("nfl-calendar: feed load failed", err)
+  }
+
+  fetch(FEED, { cache: "no-cache" })
+    .then((r) => {
+      if (!r.ok) throw new Error("feed answered HTTP " + r.status)
+      return r.text()
+    })
+    .then((text) => render(parseEvents(text)))
+    .catch(showError)
+})()
+</script>
+</body>
+</html>
