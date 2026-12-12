@@ -12,12 +12,16 @@ import { expect, test } from "@playwright/test"
 const PAGE = "/building/stuff/nfl-calendar"
 const FEED = "https://afx.cc/cal/nfl.ics"
 
-const event = (uid: string, start: string, summary: string, location: string) =>
+// The feed keeps played games, so what "Coming Up" shows depends on the date. Every test
+// pins the browser clock to Sat Dec 12, 2026, noon Pacific.
+const NOW = new Date("2026-12-12T12:00:00-08:00")
+
+const event = (uid: string, start: string, end: string, summary: string, location: string) =>
 	[
 		"BEGIN:VEVENT",
 		`UID:${uid}@nfl-standalone-cal`,
 		`DTSTART;TZID=America/Los_Angeles:${start}`,
-		"DTEND;TZID=America/Los_Angeles:20261213T205000",
+		`DTEND;TZID=America/Los_Angeles:${end}`,
 		`SUMMARY:${summary}`,
 		`LOCATION:${location}`,
 		"END:VEVENT",
@@ -26,11 +30,16 @@ const event = (uid: string, start: string, summary: string, location: string) =>
 const FIXTURE = [
 	"BEGIN:VCALENDAR",
 	"VERSION:2.0",
-	event("espn-1", "20261213T172000", "Buffalo Bills at Green Bay Packers (NBC)", "Lambeau Field\\, Green Bay\\, WI"),
-	event("espn-2", "20270214T153000", "Super Bowl LXI: TBD at TBD (ESPN\\, ABC)", "SoFi Stadium\\, Inglewood\\, CA"),
+	event("espn-0", "20261210T171500", "20261210T204500", "Minnesota Vikings at New England Patriots (Prime Video)", "Gillette Stadium\\, Foxborough\\, MA"),
+	event("espn-1", "20261213T172000", "20261213T205000", "Buffalo Bills at Green Bay Packers (NBC)", "Lambeau Field\\, Green Bay\\, WI"),
+	event("espn-2", "20270214T153000", "20270214T190000", "Super Bowl LXI: TBD at TBD (ESPN\\, ABC)", "SoFi Stadium\\, Inglewood\\, CA"),
 	"END:VCALENDAR",
 	"",
 ].join("\r\n")
+
+test.beforeEach(async ({ page }) => {
+	await page.clock.setFixedTime(NOW)
+})
 
 test("shows the feed URL to subscribe to", async ({ page }) => {
 	await page.route(FEED, (r) => r.fulfill({ status: 200, contentType: "text/calendar", body: FIXTURE }))
@@ -39,11 +48,11 @@ test("shows the feed URL to subscribe to", async ({ page }) => {
 	await expect(page.getByRole("link", { name: /apple calendar/i })).toHaveAttribute("href", "webcal://afx.cc/cal/nfl.ics")
 })
 
-test("lists the upcoming games from the live feed, in Pacific time", async ({ page }) => {
+test("lists the upcoming games from the live feed, in Pacific time, and leaves out played ones", async ({ page }) => {
 	await page.route(FEED, (r) => r.fulfill({ status: 200, contentType: "text/calendar", body: FIXTURE }))
 	await page.goto(PAGE)
 	const games = page.getByRole("list", { name: "Upcoming standalone games" }).getByRole("listitem")
-	await expect(games).toHaveCount(2)
+	await expect(games).toHaveCount(2) // the Dec 10 game is over: it stays in the feed, not in "Coming Up"
 	await expect(games.nth(0)).toContainText("Buffalo Bills at Green Bay Packers")
 	await expect(games.nth(0)).toContainText("Sun, Dec 13")
 	await expect(games.nth(0)).toContainText("5:20 PM PT")

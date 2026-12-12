@@ -366,7 +366,7 @@
       <ul class="rules">
         <li>A game makes the list when <strong>no other game kicks off within three hours of it</strong>. That covers Thursday, Sunday and Monday nights, Thanksgiving, Christmas, games abroad, late-season Saturdays, a lone late-afternoon game, and the playoffs.</li>
         <li>A game with no set time (flex games, Week 18, playoff slots) joins the calendar as soon as the NFL sets the time.</li>
-        <li>Only games from today on. Times above are Pacific; your calendar app shows them in your own time zone.</li>
+        <li>Games stay on your calendar after they're played, starting with December 10, 2026. The list above shows only the games still to come. Times above are Pacific; your calendar app shows them in your own time zone.</li>
       </ul>
     </div>
   </section>
@@ -397,6 +397,16 @@
   })
 
   // ---- the feed ----
+  // The feed writes Pacific wall-clock times (YYYYMMDDTHHMMSS), so "now" is put in the same form to compare.
+  function pacificNow() {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles", hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }).formatToParts(new Date())
+    const v = Object.fromEntries(parts.map((p) => [p.type, p.value]))
+    return `${v.year}${v.month}${v.day}T${v.hour}${v.minute}${v.second}`
+  }
+
   const unescape = (s) => s.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1")
 
   function parseEvents(text) {
@@ -414,7 +424,12 @@
         cur[key] = line.slice(i + 1)
       }
     }
-    return events.map((e) => {
+    // The feed keeps games after they're played; the list shows a game until it ends.
+    const now = pacificNow()
+    return events.filter((e) => {
+      if (!/^\d{8}T\d{6}$/.test(e.DTEND || "")) throw new Error("an event is missing its end time")
+      return e.DTEND > now
+    }).map((e) => {
       // DTSTART;TZID=America/Los_Angeles:YYYYMMDDTHHMMSS. The feed writes Pacific wall-clock time.
       const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/.exec(e.DTSTART || "")
       if (!m || !e.SUMMARY) throw new Error("an event is missing its start time or title")
@@ -448,7 +463,7 @@
     const list = document.getElementById("games")
     const state = document.getElementById("games-state")
     if (games.length === 0) {
-      state.textContent = "No standalone games with a set time right now. Check back as the schedule fills in."
+      state.textContent = "No upcoming standalone games with a set time right now. Check back as the schedule fills in."
       return
     }
     for (const g of games) {
