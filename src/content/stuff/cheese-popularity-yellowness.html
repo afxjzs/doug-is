@@ -3,19 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cheese popularity vs yellowness</title>
-<meta name="description" content="About 100 popular cheeses plotted by how yellow they are vs how popular they are, each dot painted the cheese's real color.">
-<meta name="claude:search" content="An interactive scatter chart of about 100 popular cheeses, plotted by how yellow they are against how popular they are. Each dot is painted the typical color of that cheese's interior; tap or click a dot to see its origin, milk, color value and yellowness score. Includes search, labels toggle and a sortable table. A food data visualization, like a cheese color map.">
+<title>Pardon My Cheese</title>
+<meta name="description" content="Is cheese yellow or white? 111 cheeses measured by how much yellow is in their color, with Pantone matches and the average American cheese by pounds eaten.">
+<meta name="claude:search" content="Pardon My Cheese settles whether cheese is yellow or white. An interactive chart plots 111 cheeses by yellow percentage against popularity, with two rival dividing lines, nearest Pantone color names, and the average American cheese color weighted by pounds eaten. Hover or tap any cheese for its Pantone name, RGB and yellow percentage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#191612;--panel:#231f1a;--ink:#f3ede2;--mute:#a99f90;--line:#3a332b;--acc:#d7263d}
+:root{color-scheme:dark;--bg:#191612;--panel:#231f1a;--ink:#f3ede2;--mute:#a99f90;--line:#3a332b;--hank:#f4b942;--max:#f7f4ec;--acc:#d7263d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1{font-size:clamp(28px,5vw,46px);line-height:1.05;font-weight:800;margin:0 0 10px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;margin:0 0 8px}
+h2{font-size:22px;line-height:1.15;margin:0 0 10px}
 .wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sw{display:inline-block;border-radius:50%;border:1px solid #fff4;vertical-align:-2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -23,22 +25,93 @@ button,input{font:inherit;color:inherit}
 <div class="wrap">
 
 <style>
-header p{color:var(--mute);margin:0;max-width:70ch}
+header p{color:var(--mute);margin:0;max-width:68ch;font-size:17px}
 header b{color:var(--ink);font-weight:500}
+.hank{color:var(--hank)}.max{color:var(--max)}
 </style>
 <header>
-<h1>America's top cheeses sit at both ends: snow-white mozzarella, deep-yellow cheddar and American.</h1>
-<p>Each dot is one cheese, painted its typical interior color. <b>Right</b> = more yellow (CIELAB b*, worked out from that color). <b>Up</b> = more popular. Tap any dot for details.</p>
+<h1>Pardon My Cheese</h1>
+<p>Is cheese yellow or white? <b class="hank">Hank</b> says yellow. <b class="max">Max</b> says white. Below, 111 cheeses are measured by how much yellow is in their color, so you can settle it with evidence. Or keep arguing with better ammo.</p>
 </header>
 
 <style>
-.bar{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px;align-items:center}
-.bar input{flex:1 1 200px;min-height:44px;padding:8px 12px;font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
-.bar button{min-height:44px;padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
-.bar button[aria-pressed=true]{border-color:var(--acc)}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:20px 0}
+.tile{background:var(--panel);border-radius:14px;padding:16px;border-top:4px solid var(--line)}
+.tile.h{border-top-color:var(--hank)}.tile.m{border-top-color:var(--max)}
+.tile .rule{color:var(--mute);font-size:14px;margin:0 0 10px}
+.tally{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.tally b{font-size:44px;line-height:1;font-weight:800;color:var(--ink)}
+.win{margin:10px 0 0;font-weight:500}
+</style>
+<section class="score" aria-label="Scoreboard">
+<div class="tile h">
+<h2>Hank's rule</h2>
+<p class="rule">If you can see a yellow tint, it's yellow. Line at <b id="hl"></b> yellow.</p>
+<div class="tally"><b id="hy"></b> yellow <b id="hw"></b> white</div>
+<p class="win hank" id="hwin"></p>
+</div>
+<div class="tile m">
+<h2>Max's rule</h2>
+<p class="rule">Yellow only if it's closer to pure yellow than to pure white. Line at <b id="ml"></b>.</p>
+<div class="tally"><b id="mw"></b> white <b id="my"></b> yellow</div>
+<p class="win max" id="mwin"></p>
+</div>
+</section>
+
+<style>
+.avg{background:var(--panel);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
+@media(max-width:760px){.avg{grid-template-columns:minmax(0,1fr)}#asw{width:80px;height:80px}.pname{font-size:24px}}
+.big{display:flex;gap:16px;align-items:center}
+#asw{width:120px;height:120px;border-radius:50%;flex:none;border:2px solid #fff3}
+.pname{font-size:28px;font-weight:800;line-height:1.1;margin:0}
+.pcode{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.facts{font-size:14px;margin:0}
+.facts span{color:var(--mute)}
+.verd{margin:12px 0 0;font-size:15px}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:6px 12px;background:none;border:0;cursor:pointer;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:#3a332b;color:var(--ink)}
+.rows{display:grid;gap:6px;font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:8px;align-items:center}
+.row .bar{height:16px;border-radius:4px;border:1px solid #fff2}
+.row em{font-style:normal;color:var(--mute);text-align:right}
+.src{color:var(--mute);font-size:13px;margin:8px 0 0}
+</style>
+<section class="avg" aria-label="Average American cheese">
+<div>
+<h2>The average American cheese</h2>
+<div class="big">
+<div id="asw"></div>
+<div>
+<p class="pname" id="apn"></p>
+<p class="pcode" id="apc"></p>
+<p class="facts"><span>Yellow</span> <b id="ay"></b> · <span>RGB</span> <b id="argb"></b> · <span>Hex</span> <b id="ahex"></b></p>
+</div>
+</div>
+<p class="verd" id="averd"></p>
+<div class="toggles">
+<div class="seg" role="group" aria-label="Cheddar color"><button id="cy" aria-pressed="true">Cheddar is yellow</button><button id="cw" aria-pressed="false">Cheddar is white</button></div>
+<div class="seg" role="group" aria-label="Processed cheese"><button id="pn" aria-pressed="true">Natural cheese</button><button id="pp" aria-pressed="false">+ American singles</button></div>
+</div>
+</div>
+<div>
+<p class="rule" style="color:var(--mute);font-size:14px;margin:0 0 8px">Every pound of cheese an American eats in a year, blended into one color. Bar length is pounds per person; the number is that type's yellow %.</p>
+<div class="rows" id="arows"></div>
+<p class="src">USDA Economic Research Service, per-capita consumption by cheese type, 2025 (<span id="atot"></span> lb per person).</p>
+</div>
+</section>
+
+<style>
+.bar2{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 10px;align-items:center}
+.bar2 input{flex:1 1 200px;min-height:44px;padding:8px 12px;font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.bar2 button{min-height:44px;padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.bar2 button[aria-pressed=true]{border-color:var(--acc)}
 #count{color:var(--mute);font-size:14px}
 </style>
-<div class="bar">
+<h2 style="margin-top:28px">All 111 cheeses</h2>
+<p style="color:var(--mute);margin:0;max-width:70ch">Right means more yellow, up means more popular. Each dot is painted that cheese's typical color. Hover or tap for its Pantone match.</p>
+<div class="bar2">
 <input id="q" type="search" placeholder="Find a cheese (e.g. gouda, feta)" aria-label="Find a cheese">
 <button id="lbl" aria-pressed="true">Labels</button>
 <span id="count"></span>
@@ -46,54 +119,60 @@ header b{color:var(--ink);font-weight:500}
 
 <style>
 .chart{position:relative;background:var(--panel);border-radius:14px;padding:8px}
-svg{display:block;width:100%;height:clamp(420px,68vh,720px);touch-action:manipulation}
+svg{display:block;width:100%;height:clamp(440px,70vh,740px);touch-action:manipulation}
 .ax text{fill:var(--mute);font-size:12px}
 .ax line{stroke:var(--line)}
 .dot{cursor:pointer;transition:opacity .15s}
 .dot.dim{opacity:.12}
 .dot.sel circle.c{stroke:var(--acc);stroke-width:3}
 .lab{fill:var(--ink);font-size:12px;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
-#tip{position:absolute;pointer-events:none;background:#000c;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.35;display:none;white-space:nowrap;z-index:2}
-#tip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #fff5}
+.rl{font-size:13px;font-weight:500;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+#tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;display:none;white-space:nowrap;z-index:2}
+#tip .m{color:var(--mute)}
 </style>
 <div class="chart">
-<svg id="svg" role="img" aria-label="Scatter chart of cheese yellowness versus popularity"></svg>
+<svg id="svg" role="img" aria-label="Scatter chart of cheese yellow percentage versus popularity, with Hank's and Max's dividing lines"></svg>
 <div id="tip"></div>
 </div>
 
 <style>
 #card{margin-top:14px;background:var(--panel);border-radius:14px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
-#sw{width:72px;height:72px;border-radius:50%;border:2px solid #fff3}
-#card h2{margin:0;font-size:24px;line-height:1.1}
+#sw{width:76px;height:76px;border-radius:50%;border:2px solid #fff3;background:#F4B942}
+#card h3{margin:0;font-size:24px;line-height:1.1}
 #card dl{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 0;font-size:14px}
 #card dt{color:var(--mute)}#card dd{margin:0 0 0 4px}
 #card dl div{display:flex}
 #card p{margin:6px 0 0;font-size:14px;color:var(--mute)}
 </style>
 <section id="card" aria-live="polite">
-<div id="sw" style="background:#F4B942"></div>
-<div><h2 id="cn">Tap a dot</h2><dl id="cd"></dl><p id="cx">Details for the cheese you pick show up here.</p></div>
+<div id="sw"></div>
+<div><h3 id="cn">Tap a dot</h3><dl id="cd"></dl><p id="cx">Details for the cheese you pick show up here.</p></div>
 </section>
 
 <style>
 .notes{margin-top:28px;color:var(--mute);font-size:14px;max-width:80ch}
-.notes h3{color:var(--ink);font-size:17px;margin:0 0 6px}
+.notes h3{color:var(--ink);font-size:17px;margin:18px 0 6px}
 .notes b{color:var(--ink);font-weight:500}
+.notes a{color:var(--ink)}
 details{margin-top:18px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;color:var(--ink)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
-th{cursor:pointer;color:var(--mute);font-weight:500;white-space:nowrap}
-td i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px;border:1px solid #fff4}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{cursor:pointer;color:var(--mute);font-weight:500}
 </style>
 <section class="notes">
-<h3>How the numbers were made</h3>
-<p><b>Yellowness</b> is the CIELAB b* value (the blue–yellow axis) of each dot's color, so the X position always matches the dot you see. Colors are a typical interior (paste) color, not the rind; orange cheeses like Red Leicester score high because orange carries a lot of yellow.</p>
-<p><b>Popularity is an estimated 0–100 index, not a measured stat.</b> No single public dataset ranks 100 cheeses. The top of the scale is anchored to YouGov's 2021 US poll of 8,815 adults (favorite cheese: cheddar 19%, American 13%, mozzarella 9%, Swiss 8%, pepper jack 7%, Colby/Monterey Jack 7%, provolone 5%, blue 4%, gouda 4%, parmesan 3%, brie 3%, feta 2%, ricotta 1%) and USDA per-capita figures (mozzarella and cheddar lead consumption). Everything below that is Claude's estimate of how widely known and eaten each cheese is in the US and Western Europe. Treat the middle and bottom of the Y axis as rough tiers.</p>
+<h3>How "yellow %" works</h3>
+<p>Picture a straight line from pure white (#FFFFFF) to pure yellow (#FFFF00), measured in CIELAB, a color space built to match how eyes see differences. A cheese's yellow % is how far along that line its color sits. 0% is paper white, 100% is a highlighter. <b>Max's line is 50%</b>: past it, a color is closer to pure yellow than to pure white. <b>Hank's line is 20%</b>: one-fifth of the way to yellow, where the tint is plain to see next to white.</p>
+<h3>Where the colors come from</h3>
+<p>Each cheese's color is Claude's pick of its typical inside color, not the rind. Cheddar is shown as the orange-yellow kind most Americans buy; white cheddar exists, which is why the toggle above does. Pantone names are the nearest match among 2,800 Pantone TCX colors (CIEDE2000 color distance, using published screen values), so they're close approximations, not swatch-book readings.</p>
+<h3>Pounds eaten</h3>
+<p>The average cheese blends USDA's 2025 per-person figures for each cheese type (<a href="https://www.ers.usda.gov/data-products/dairy-data">ERS dairy data</a>). USDA reports types, not brands, so each type uses the average color of the cheeses it covers on this chart; "Other American" is Colby and the Jacks, for example. Processed cheese is listed by USDA separately, and it's made from natural cheese, so it's off by default to avoid counting the same cheese twice.</p>
+<h3>Popularity</h3>
+<p><b>The up-down axis is an estimated 0–100 index, not a measured stat.</b> The top end is anchored to YouGov's 2021 US poll of 8,815 adults (favorite cheese: cheddar 19%, American 13%, mozzarella 9%, Swiss 8%) and USDA consumption. Below that it's Claude's estimate of how widely known and eaten each cheese is in the US and Western Europe.</p>
 <details>
 <summary>All cheeses as a table</summary>
-<div class="scroll"><table id="tbl"><thead><tr><th data-k="n">Cheese</th><th data-k="o">Origin</th><th data-k="m">Milk</th><th data-k="p">Popularity</th><th data-k="b">Yellowness (b*)</th><th data-k="h">Color</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="tbl"><thead><tr><th data-k="n">Cheese</th><th data-k="y">Yellow %</th><th data-k="pn">Pantone</th><th data-k="h">RGB</th><th data-k="hk">Hank</th><th data-k="mx">Max</th><th data-k="p">Popularity</th><th data-k="o">Origin</th></tr></thead><tbody></tbody></table></div>
 </details>
 </section>
 
@@ -101,158 +180,70 @@ td i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-alig
 
 <script>
 {
-// [name, origin, milk, hex, popularity index, note]
-const RAW=[
-["Cheddar","England","Cow","#F4B942",100,"YouGov 2021: #1 favorite, 19%. USDA: 2nd in US consumption."],
-["Mozzarella","Italy","Cow / buffalo","#FBF7EC",97,"YouGov 2021: 9%. USDA: most-eaten cheese in the US."],
-["American","USA","Cow (processed)","#F7A21B",92,"YouGov 2021: 13%, second favorite."],
-["Parmigiano-Reggiano","Italy","Cow","#F0DCA0",88,"YouGov 2021 (as parmesan): 3%."],
-["Cream cheese","USA","Cow","#FBF8F1",85,""],
-["Swiss / Emmental","Switzerland","Cow","#F5E2A1",84,"YouGov 2021: 8%."],
-["Monterey Jack","USA","Cow","#F7EDC8",80,"YouGov 2021 (Colby/Monterey Jack): 7%."],
-["Gouda","Netherlands","Cow","#F4D27A",79,"YouGov 2021: 4%."],
-["Feta","Greece","Sheep / goat","#FAF8F2",78,"YouGov 2021: 2%."],
-["Brie","France","Cow","#F6EBC8",77,"YouGov 2021: 3%."],
-["Provolone","Italy","Cow","#F4E6BC",76,"YouGov 2021: 5%."],
-["Pepper Jack","USA","Cow","#F5EBC6",74,"YouGov 2021: 7%."],
-["Cottage cheese","USA","Cow","#FBF9F2",74,""],
-["Ricotta","Italy","Cow / sheep","#FCFAF4",72,"YouGov 2021: 1%, least-picked favorite."],
-["Goat cheese (chèvre)","France","Goat","#FCFBF6",71,"YouGov 2021: 2%."],
-["Colby","USA","Cow","#F2A93B",70,"YouGov 2021 (Colby/Monterey Jack): 7%."],
-["Camembert","France","Cow","#F7EBC4",70,""],
-["Gruyère","Switzerland","Cow","#F2D98F",68,"YouGov 2021: 2%."],
-["Gorgonzola","Italy","Cow","#F1E8CF",66,"Blue cheese overall: 4% in YouGov 2021."],
-["Paneer","India","Cow / buffalo","#FBF9F3",65,""],
-["Mascarpone","Italy","Cow","#FAF4E1",64,""],
-["Manchego","Spain","Sheep","#EEDCA8",63,""],
-["Pecorino Romano","Italy","Sheep","#F1E4C0",62,""],
-["Colby Jack","USA","Cow","#F4C46A",62,""],
-["Halloumi","Cyprus","Sheep / goat","#F8F4E6",61,""],
-["Roquefort","France","Sheep","#EEE9D9",60,""],
-["Muenster","USA","Cow","#F6EAC9",60,"YouGov 2021: 2%."],
-["Burrata","Italy","Cow","#FBF7ED",60,""],
-["Stilton","England","Cow","#EFE0B4",58,""],
-["Havarti","Denmark","Cow","#F6E7B6",58,""],
-["Queso fresco","Mexico","Cow","#FBF9F2",58,""],
-["Asiago","Italy","Cow","#F1DB9C",55,""],
-["Grana Padano","Italy","Cow","#F2E0A8",55,""],
-["Fontina","Italy","Cow","#F3E1A6",53,""],
-["Edam","Netherlands","Cow","#F5DC8A",52,""],
-["Cotija","Mexico","Cow","#F9F6EC",52,""],
-["Mozzarella di bufala","Italy","Buffalo","#FCFBF8",50,""],
-["Comté","France","Cow","#F1D27E",50,""],
-["Raclette","Switzerland","Cow","#F3E0A4",48,""],
-["Boursin","France","Cow","#FBF8EF",47,""],
-["Jarlsberg","Norway","Cow","#F4DE96",46,""],
-["Oaxaca","Mexico","Cow","#FAF5E7",45,""],
-["Cheese curds","USA / Canada","Cow","#F4C55A",45,""],
-["Taleggio","Italy","Cow","#F4E6B8",42,""],
-["Danish Blue","Denmark","Cow","#F4EDD9",42,""],
-["Queso blanco","Latin America","Cow","#FBF9F3",40,""],
-["Labneh","Levant","Cow","#FBFAF4",40,""],
-["Aged Gouda","Netherlands","Cow","#E8B84E",40,""],
-["Red Leicester","England","Cow","#E88A2D",38,""],
-["Wensleydale","England","Cow","#F8F2DE",36,""],
-["Limburger","Belgium / Germany","Cow","#F1E1AE",35,""],
-["Quark","Germany","Cow","#FBFAF5",35,""],
-["Double Gloucester","England","Cow","#EE9E3C",34,""],
-["Stracciatella","Italy","Cow","#FBF8EF",34,""],
-["Reblochon","France","Cow","#F3E4B9",33,""],
-["Scamorza","Italy","Cow","#F4E7C5",32,""],
-["Mimolette","France","Cow","#E67C21",30,""],
-["Port Salut","France","Cow","#F5E3AA",30,""],
-["Époisses","France","Cow","#EFD9A0",30,""],
-["Brunost / Gjetost","Norway","Goat / cow whey","#A8693A",30,""],
-["Leerdammer","Netherlands","Cow","#F5E09A",30,""],
-["Morbier","France","Cow","#EEDDAC",28,""],
-["Caciocavallo","Italy","Cow","#F2DDA2",28,""],
-["Munster (Alsace)","France","Cow","#F3E2B0",28,""],
-["Panela","Mexico","Cow","#FBF9F2",28,""],
-["Cheshire","England","Cow","#F7EFD6",26,""],
-["Brillat-Savarin","France","Cow","#F9F2DC",26,""],
-["Mont d'Or","France / Switzerland","Cow","#F3E3B4",26,""],
-["Queso Chihuahua","Mexico","Cow","#F6E7B4",25,""],
-["Beaufort","France","Cow","#EFD48C",25,""],
-["Neufchâtel","France","Cow","#FAF6EA",25,""],
-["Tomme de Savoie","France","Cow","#EEDCAD",24,""],
-["Cantal","France","Cow","#F0DDA8",24,""],
-["Ricotta salata","Italy","Sheep","#FAF7EE",24,""],
-["Kashkaval","Balkans","Sheep / cow","#F2DEA0",24,""],
-["Lancashire","England","Cow","#F8F2E0",22,""],
-["Robiola","Italy","Cow / goat / sheep","#FAF5E6",22,""],
-["Bel Paese","Italy","Cow","#F6EAC4",22,""],
-["Butterkäse","Germany","Cow","#F7EAC0",22,""],
-["Kasseri","Greece","Sheep","#F4E8C4",22,""],
-["Cambozola","Germany","Cow","#F3E6C0",22,""],
-["Humboldt Fog","USA","Goat","#F8F5EC",22,""],
-["Appenzeller","Switzerland","Cow","#F0D894",22,""],
-["Caerphilly","Wales","Cow","#F9F4E4",20,""],
-["Pont-l'Évêque","France","Cow","#F2E2B0",20,""],
-["Saint-Nectaire","France","Cow","#EFDDAC",20,""],
-["Tilsit","Germany","Cow","#F2DEA2",20,""],
-["Sirene","Bulgaria","Cow / sheep","#FBF9F3",20,""],
-["Idiazabal","Spain","Sheep","#EEDCA9",18,""],
-["Kefalotyri","Greece","Sheep / goat","#F2E4BE",18,""],
-["Akkawi","Levant","Cow","#FAF8F0",18,""],
-["Brick","USA","Cow","#F4E4AE",18,""],
-["Maasdam","Netherlands","Cow","#F4DC90",18,""],
-["Cabrales","Spain","Cow / sheep / goat","#EDE3C6",17,""],
-["Livarot","France","Cow","#EFD9A0",15,""],
-["Montasio","Italy","Cow","#F2DFA6",15,""],
-["Mahón","Spain","Cow","#F0D78E",15,""],
-["Shropshire Blue","England","Cow","#EBA24A",15,""],
-["Tête de Moine","Switzerland","Cow","#F0DCA0",15,""],
-["Requeijão","Brazil","Cow","#F8F3E2",15,""],
-["Torta del Casar","Spain","Sheep","#F3E7C2",14,""],
-["Graviera","Greece","Sheep","#F0DA9E",14,""],
-["Ossau-Iraty","France","Sheep","#F1E1B4",14,""],
-["Crottin de Chavignol","France","Goat","#F7F3E6",13,""],
-["Tetilla","Spain","Cow","#F6E9BD",12,""],
-["Serra da Estrela","Portugal","Sheep","#F3E6C0",12,""],
-["Manouri","Greece","Sheep / goat","#FBF9F2",12,""],
-["Bryndza","Slovakia","Sheep","#F9F6EC",12,""],
-["Oscypek","Poland","Sheep","#F4E9C8",12,""],
-["Västerbotten","Sweden","Cow","#F3E2A6",12,""],
-["Dry Jack","USA","Cow","#F0D798",12,""]
-];
-
-// sRGB hex -> CIELAB b* (D65)
-const lin=v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4};
-const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
-function lab(hex){
-  const r=lin(parseInt(hex.slice(1,3),16)),g=lin(parseInt(hex.slice(3,5),16)),b=lin(parseInt(hex.slice(5,7),16));
-  const X=(0.4124*r+0.3576*g+0.1805*b)/0.95047,Y=0.2126*r+0.7152*g+0.0722*b,Z=(0.0193*r+0.1192*g+0.9505*b)/1.08883;
-  return {L:116*f(Y)-16,b:200*(f(Y)-f(Z))};
-}
-const D=RAW.map((r,i)=>{const c=lab(r[3]);return {i,n:r[0],o:r[1],m:r[2],h:r[3],p:r[4],note:r[5],b:Math.round(c.b*10)/10}});
+const DATA={"HANK":20,"MAX":50,"cheeses":[{"n":"Cheddar","o":"England","m":"Cow","h":"#F4B942","p":100,"note":"YouGov 2021: #1 favorite, 19%. USDA: 2nd in US consumption.","rgb":[244,185,66],"y":64.1,"pt":{"name":"Daffodil","code":"14-0850","hex":"#FDC04E","de":2}},{"n":"Mozzarella","o":"Italy","m":"Cow / buffalo","h":"#FBF7EC","p":97,"note":"YouGov 2021: 9%. USDA: most-eaten cheese in the US.","rgb":[251,247,236],"y":6,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":2.2}},{"n":"American","o":"USA","m":"Cow (processed)","h":"#F7A21B","p":92,"note":"YouGov 2021: 13%, second favorite.","rgb":[247,162,27],"y":69.4,"pt":{"name":"Saffron","code":"14-1064","hex":"#FFA500","de":1.7}},{"n":"Parmigiano-Reggiano","o":"Italy","m":"Cow","h":"#F0DCA0","p":88,"note":"YouGov 2021 (as parmesan): 3%.","rgb":[240,220,160],"y":33,"pt":{"name":"Mellow Yellow","code":"12-0720","hex":"#F0DD9D","de":1}},{"n":"Cream cheese","o":"USA","m":"Cow","h":"#FBF8F1","p":85,"note":"","rgb":[251,248,241],"y":3.8,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.6}},{"n":"Swiss / Emmental","o":"Switzerland","m":"Cow","h":"#F5E2A1","p":84,"note":"YouGov 2021: 8%.","rgb":[245,226,161],"y":35.3,"pt":{"name":"Mellow Yellow","code":"12-0720","hex":"#F0DD9D","de":1.1}},{"n":"Monterey Jack","o":"USA","m":"Cow","h":"#F7EDC8","p":80,"note":"YouGov 2021 (Colby/Monterey Jack): 7%.","rgb":[247,237,200],"y":20,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0.9}},{"n":"Gouda","o":"Netherlands","m":"Cow","h":"#F4D27A","p":79,"note":"YouGov 2021: 4%.","rgb":[244,210,122],"y":48.2,"pt":{"name":"Lemon Drop","code":"12-0736","hex":"#FDD878","de":1.9}},{"n":"Feta","o":"Greece","m":"Sheep / goat","h":"#FAF8F2","p":78,"note":"YouGov 2021: 2%.","rgb":[250,248,242],"y":3.3,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.1}},{"n":"Brie","o":"France","m":"Cow","h":"#F6EBC8","p":77,"note":"YouGov 2021: 3%.","rgb":[246,235,200],"y":19.1,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0}},{"n":"Provolone","o":"Italy","m":"Cow","h":"#F4E6BC","p":76,"note":"YouGov 2021: 5%.","rgb":[244,230,188],"y":23,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":1.4}},{"n":"Pepper Jack","o":"USA","m":"Cow","h":"#F5EBC6","p":74,"note":"YouGov 2021: 7%.","rgb":[245,235,198],"y":20.1,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0.8}},{"n":"Cottage cheese","o":"USA","m":"Cow","h":"#FBF9F2","p":74,"note":"","rgb":[251,249,242],"y":3.8,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.5}},{"n":"Ricotta","o":"Italy","m":"Cow / sheep","h":"#FCFAF4","p":72,"note":"YouGov 2021: 1%, least-picked favorite.","rgb":[252,250,244],"y":3.3,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.3}},{"n":"Goat cheese (chèvre)","o":"France","m":"Goat","h":"#FCFBF6","p":71,"note":"YouGov 2021: 2%.","rgb":[252,251,246],"y":2.7,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.1}},{"n":"Colby","o":"USA","m":"Cow","h":"#F2A93B","p":70,"note":"YouGov 2021 (Colby/Monterey Jack): 7%.","rgb":[242,169,59],"y":61.2,"pt":{"name":"Artisans Gold","code":"15-1049","hex":"#F2AB46","de":1.1}},{"n":"Camembert","o":"France","m":"Cow","h":"#F7EBC4","p":70,"note":"","rgb":[247,235,196],"y":21.2,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.1}},{"n":"Gruyère","o":"Switzerland","m":"Cow","h":"#F2D98F","p":68,"note":"YouGov 2021: 2%.","rgb":[242,217,143],"y":40.5,"pt":{"name":"Popcorn","code":"12-0825","hex":"#F8DE8D","de":1.6}},{"n":"Gorgonzola","o":"Italy","m":"Cow","h":"#F1E8CF","p":66,"note":"Blue cheese overall: 4% in YouGov 2021.","rgb":[241,232,207],"y":13.8,"pt":{"name":"Winter White","code":"11-0507","hex":"#F5ECD2","de":0.9}},{"n":"Paneer","o":"India","m":"Cow / buffalo","h":"#FBF9F3","p":65,"note":"","rgb":[251,249,243],"y":3.3,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.1}},{"n":"Mascarpone","o":"Italy","m":"Cow","h":"#FAF4E1","p":64,"note":"","rgb":[250,244,225],"y":10.3,"pt":{"name":"Papyrus","code":"11-0107","hex":"#F5EDD6","de":2.1}},{"n":"Manchego","o":"Spain","m":"Sheep","h":"#EEDCA8","p":63,"note":"","rgb":[238,220,168],"y":28.7,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1}},{"n":"Pecorino Romano","o":"Italy","m":"Sheep","h":"#F1E4C0","p":62,"note":"","rgb":[241,228,192],"y":19.9,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.7}},{"n":"Colby Jack","o":"USA","m":"Cow","h":"#F4C46A","p":62,"note":"","rgb":[244,196,106],"y":50.3,"pt":{"name":"Sunset Gold","code":"13-0940","hex":"#F7C46C","de":1}},{"n":"Halloumi","o":"Cyprus","m":"Sheep / goat","h":"#F8F4E6","p":61,"note":"","rgb":[248,244,230],"y":7.6,"pt":{"name":"Cannoli Cream","code":"11-4302","hex":"#F0EFE2","de":1.8}},{"n":"Roquefort","o":"France","m":"Sheep","h":"#EEE9D9","p":60,"note":"","rgb":[238,233,217],"y":8.9,"pt":{"name":"Vanilla Ice","code":"11-0104","hex":"#F0EADA","de":0.6}},{"n":"Muenster","o":"USA","m":"Cow","h":"#F6EAC9","p":60,"note":"YouGov 2021: 2%.","rgb":[246,234,201],"y":18.1,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0.8}},{"n":"Burrata","o":"Italy","m":"Cow","h":"#FBF7ED","p":60,"note":"","rgb":[251,247,237],"y":5.5,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":2.2}},{"n":"Stilton","o":"England","m":"Cow","h":"#EFE0B4","p":58,"note":"","rgb":[239,224,180],"y":24.3,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":1}},{"n":"Havarti","o":"Denmark","m":"Cow","h":"#F6E7B6","p":58,"note":"","rgb":[246,231,182],"y":26.7,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":1.4}},{"n":"Queso fresco","o":"Mexico","m":"Cow","h":"#FBF9F2","p":58,"note":"","rgb":[251,249,242],"y":3.8,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.5}},{"n":"Asiago","o":"Italy","m":"Cow","h":"#F1DB9C","p":55,"note":"","rgb":[241,219,156],"y":34.6,"pt":{"name":"Creamed Corn","code":"12-0730","hex":"#F6DE9E","de":1}},{"n":"Grana Padano","o":"Italy","m":"Cow","h":"#F2E0A8","p":55,"note":"","rgb":[242,224,168],"y":30.7,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1.1}},{"n":"Fontina","o":"Italy","m":"Cow","h":"#F3E1A6","p":53,"note":"","rgb":[243,225,166],"y":32.2,"pt":{"name":"French Vanilla","code":"12-0722","hex":"#EFE1A7","de":1.3}},{"n":"Edam","o":"Netherlands","m":"Cow","h":"#F5DC8A","p":52,"note":"","rgb":[245,220,138],"y":44.4,"pt":{"name":"Popcorn","code":"12-0825","hex":"#F8DE8D","de":0.6}},{"n":"Cotija","o":"Mexico","m":"Cow","h":"#F9F6EC","p":52,"note":"","rgb":[249,246,236],"y":5.4,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":1.8}},{"n":"Mozzarella di bufala","o":"Italy","m":"Buffalo","h":"#FCFBF8","p":50,"note":"","rgb":[252,251,248],"y":1.6,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.1}},{"n":"Comté","o":"France","m":"Cow","h":"#F1D27E","p":50,"note":"","rgb":[241,210,126],"y":46.1,"pt":{"name":"Sundress","code":"12-0729","hex":"#EBCF89","de":2.6}},{"n":"Raclette","o":"Switzerland","m":"Cow","h":"#F3E0A4","p":48,"note":"","rgb":[243,224,164],"y":32.8,"pt":{"name":"Mellow Yellow","code":"12-0720","hex":"#F0DD9D","de":1.1}},{"n":"Boursin","o":"France","m":"Cow","h":"#FBF8EF","p":47,"note":"","rgb":[251,248,239],"y":4.9,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":2.3}},{"n":"Jarlsberg","o":"Norway","m":"Cow","h":"#F4DE96","p":46,"note":"","rgb":[244,222,150],"y":39.2,"pt":{"name":"Lemon Meringue","code":"12-0711","hex":"#F6E199","de":0.7}},{"n":"Oaxaca","o":"Mexico","m":"Cow","h":"#FAF5E7","p":45,"note":"","rgb":[250,245,231],"y":7.6,"pt":{"name":"Egret","code":"11-0103","hex":"#F3ECE0","de":2.3}},{"n":"Cheese curds","o":"USA / Canada","m":"Cow","h":"#F4C55A","p":45,"note":"","rgb":[244,197,90],"y":58.2,"pt":{"name":"Beach Ball","code":"14-0849","hex":"#F3C65F","de":0.7}},{"n":"Taleggio","o":"Italy","m":"Cow","h":"#F4E6B8","p":42,"note":"","rgb":[244,230,184],"y":25.1,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":1.2}},{"n":"Danish Blue","o":"Denmark","m":"Cow","h":"#F4EDD9","p":42,"note":"","rgb":[244,237,217],"y":11,"pt":{"name":"Solitary Star","code":"11-0108","hex":"#F3EBD6","de":0.6}},{"n":"Queso blanco","o":"Latin America","m":"Cow","h":"#FBF9F3","p":40,"note":"","rgb":[251,249,243],"y":3.3,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.1}},{"n":"Labneh","o":"Levant","m":"Cow","h":"#FBFAF4","p":40,"note":"","rgb":[251,250,244],"y":3.2,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.2}},{"n":"Aged Gouda","o":"Netherlands","m":"Cow","h":"#E8B84E","p":40,"note":"","rgb":[232,184,78],"y":58.2,"pt":{"name":"Mimosa","code":"14-0848","hex":"#F0C05A","de":2.1}},{"n":"Red Leicester","o":"England","m":"Cow","h":"#E88A2D","p":38,"note":"","rgb":[232,138,45],"y":55.9,"pt":{"name":"Apricot","code":"15-1153","hex":"#F19035","de":2.1}},{"n":"Wensleydale","o":"England","m":"Cow","h":"#F8F2DE","p":36,"note":"","rgb":[248,242,222],"y":10.9,"pt":{"name":"Papyrus","code":"11-0107","hex":"#F5EDD6","de":1.6}},{"n":"Limburger","o":"Belgium / Germany","m":"Cow","h":"#F1E1AE","p":35,"note":"","rgb":[241,225,174],"y":27.9,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1}},{"n":"Quark","o":"Germany","m":"Cow","h":"#FBFAF5","p":35,"note":"","rgb":[251,250,245],"y":2.7,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":0.9}},{"n":"Double Gloucester","o":"England","m":"Cow","h":"#EE9E3C","p":34,"note":"","rgb":[238,158,60],"y":56.8,"pt":{"name":"Cadmium Yellow","code":"15-1054","hex":"#EE9626","de":2.4}},{"n":"Stracciatella","o":"Italy","m":"Cow","h":"#FBF8EF","p":34,"note":"","rgb":[251,248,239],"y":4.9,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":2.3}},{"n":"Reblochon","o":"France","m":"Cow","h":"#F3E4B9","p":33,"note":"","rgb":[243,228,185],"y":23.6,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":0.9}},{"n":"Scamorza","o":"Italy","m":"Cow","h":"#F4E7C5","p":32,"note":"","rgb":[244,231,197],"y":18.7,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.2}},{"n":"Mimolette","o":"France","m":"Cow","h":"#E67C21","p":30,"note":"","rgb":[230,124,33],"y":55.8,"pt":{"name":"Orange Pepper","code":"16-1164","hex":"#DF7500","de":2.8}},{"n":"Port Salut","o":"France","m":"Cow","h":"#F5E3AA","p":30,"note":"","rgb":[245,227,170],"y":31.1,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1.4}},{"n":"Époisses","o":"France","m":"Cow","h":"#EFD9A0","p":30,"note":"","rgb":[239,217,160],"y":31.6,"pt":{"name":"Sunlight","code":"13-0822","hex":"#EDD59E","de":1.2}},{"n":"Brunost / Gjetost","o":"Norway","m":"Goat / cow whey","h":"#A8693A","p":30,"note":"","rgb":[168,105,58],"y":33.4,"pt":{"name":"Meerkat","code":"16-1438","hex":"#A46F44","de":2.8}},{"n":"Leerdammer","o":"Netherlands","m":"Cow","h":"#F5E09A","p":30,"note":"","rgb":[245,224,154],"y":38,"pt":{"name":"Lemon Meringue","code":"12-0711","hex":"#F6E199","de":0.4}},{"n":"Morbier","o":"France","m":"Cow","h":"#EEDDAC","p":28,"note":"","rgb":[238,221,172],"y":27.1,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1.1}},{"n":"Caciocavallo","o":"Italy","m":"Cow","h":"#F2DDA2","p":28,"note":"","rgb":[242,221,162],"y":32.4,"pt":{"name":"Creamed Corn","code":"12-0730","hex":"#F6DE9E","de":1.3}},{"n":"Munster (Alsace)","o":"France","m":"Cow","h":"#F3E2B0","p":28,"note":"","rgb":[243,226,176],"y":27.4,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":0.8}},{"n":"Panela","o":"Mexico","m":"Cow","h":"#FBF9F2","p":28,"note":"","rgb":[251,249,242],"y":3.8,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.5}},{"n":"Cheshire","o":"England","m":"Cow","h":"#F7EFD6","p":26,"note":"","rgb":[247,239,214],"y":13.6,"pt":{"name":"Winter White","code":"11-0507","hex":"#F5ECD2","de":0.8}},{"n":"Brillat-Savarin","o":"France","m":"Cow","h":"#F9F2DC","p":26,"note":"","rgb":[249,242,220],"y":11.9,"pt":{"name":"Papyrus","code":"11-0107","hex":"#F5EDD6","de":1.1}},{"n":"Mont d'Or","o":"France / Switzerland","m":"Cow","h":"#F3E3B4","p":26,"note":"","rgb":[243,227,180],"y":25.8,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":0.5}},{"n":"Queso Chihuahua","o":"Mexico","m":"Cow","h":"#F6E7B4","p":25,"note":"","rgb":[246,231,180],"y":27.7,"pt":{"name":"Pastel Yellow","code":"11-0616","hex":"#F2E6B1","de":1.2}},{"n":"Beaufort","o":"France","m":"Cow","h":"#EFD48C","p":25,"note":"","rgb":[239,212,140],"y":39.7,"pt":{"name":"Sundress","code":"12-0729","hex":"#EBCF89","de":1.2}},{"n":"Neufchâtel","o":"France","m":"Cow","h":"#FAF6EA","p":25,"note":"","rgb":[250,246,234],"y":6.5,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":2}},{"n":"Tomme de Savoie","o":"France","m":"Cow","h":"#EEDCAD","p":24,"note":"","rgb":[238,220,173],"y":26.1,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1.5}},{"n":"Cantal","o":"France","m":"Cow","h":"#F0DDA8","p":24,"note":"","rgb":[240,221,168],"y":29.2,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":0.7}},{"n":"Ricotta salata","o":"Italy","m":"Sheep","h":"#FAF7EE","p":24,"note":"","rgb":[250,247,238],"y":4.9,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":2.1}},{"n":"Kashkaval","o":"Balkans","m":"Sheep / cow","h":"#F2DEA0","p":24,"note":"","rgb":[242,222,160],"y":33.9,"pt":{"name":"Mellow Yellow","code":"12-0720","hex":"#F0DD9D","de":0.6}},{"n":"Lancashire","o":"England","m":"Cow","h":"#F8F2E0","p":22,"note":"","rgb":[248,242,224],"y":9.8,"pt":{"name":"Vanilla Ice","code":"11-0104","hex":"#F0EADA","de":1.8}},{"n":"Robiola","o":"Italy","m":"Cow / goat / sheep","h":"#FAF5E6","p":22,"note":"","rgb":[250,245,230],"y":8.1,"pt":{"name":"Cannoli Cream","code":"11-4302","hex":"#F0EFE2","de":2.3}},{"n":"Bel Paese","o":"Italy","m":"Cow","h":"#F6EAC4","p":22,"note":"","rgb":[246,234,196],"y":20.7,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0.9}},{"n":"Butterkäse","o":"Germany","m":"Cow","h":"#F7EAC0","p":22,"note":"","rgb":[247,234,192],"y":22.8,"pt":{"name":"Pear Sorbet","code":"11-0615","hex":"#F3EAC3","de":1.6}},{"n":"Kasseri","o":"Greece","m":"Sheep","h":"#F4E8C4","p":22,"note":"","rgb":[244,232,196],"y":19.7,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0.8}},{"n":"Cambozola","o":"Germany","m":"Cow","h":"#F3E6C0","p":22,"note":"","rgb":[243,230,192],"y":20.9,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.5}},{"n":"Humboldt Fog","o":"USA","m":"Goat","h":"#F8F5EC","p":22,"note":"","rgb":[248,245,236],"y":4.9,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":1.7}},{"n":"Appenzeller","o":"Switzerland","m":"Cow","h":"#F0D894","p":22,"note":"","rgb":[240,216,148],"y":37.4,"pt":{"name":"Creamed Corn","code":"12-0730","hex":"#F6DE9E","de":1.6}},{"n":"Caerphilly","o":"Wales","m":"Cow","h":"#F9F4E4","p":20,"note":"","rgb":[249,244,228],"y":8.7,"pt":{"name":"Vanilla Ice","code":"11-0104","hex":"#F0EADA","de":2.1}},{"n":"Pont-l'Évêque","o":"France","m":"Cow","h":"#F2E2B0","p":20,"note":"","rgb":[242,226,176],"y":27.4,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1.1}},{"n":"Saint-Nectaire","o":"France","m":"Cow","h":"#EFDDAC","p":20,"note":"","rgb":[239,221,172],"y":27.1,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1}},{"n":"Tilsit","o":"Germany","m":"Cow","h":"#F2DEA2","p":20,"note":"","rgb":[242,222,162],"y":32.9,"pt":{"name":"Mellow Yellow","code":"12-0720","hex":"#F0DD9D","de":1}},{"n":"Sirene","o":"Bulgaria","m":"Cow / sheep","h":"#FBF9F3","p":20,"note":"","rgb":[251,249,243],"y":3.3,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.1}},{"n":"Idiazabal","o":"Spain","m":"Sheep","h":"#EEDCA9","p":18,"note":"","rgb":[238,220,169],"y":28.2,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1}},{"n":"Kefalotyri","o":"Greece","m":"Sheep / goat","h":"#F2E4BE","p":18,"note":"","rgb":[242,228,190],"y":20.9,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.9}},{"n":"Akkawi","o":"Levant","m":"Cow","h":"#FAF8F0","p":18,"note":"","rgb":[250,248,240],"y":4.3,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.9}},{"n":"Brick","o":"USA","m":"Cow","h":"#F4E4AE","p":18,"note":"","rgb":[244,228,174],"y":29.4,"pt":{"name":"Pastel Yellow","code":"11-0616","hex":"#F2E6B1","de":1.3}},{"n":"Maasdam","o":"Netherlands","m":"Cow","h":"#F4DC90","p":18,"note":"","rgb":[244,220,144],"y":41.3,"pt":{"name":"Popcorn","code":"12-0825","hex":"#F8DE8D","de":1.1}},{"n":"Cabrales","o":"Spain","m":"Cow / sheep / goat","h":"#EDE3C6","p":17,"note":"","rgb":[237,227,198],"y":16.1,"pt":{"name":"Afterglow","code":"11-0510","hex":"#F3E6C9","de":1.6}},{"n":"Livarot","o":"France","m":"Cow","h":"#EFD9A0","p":15,"note":"","rgb":[239,217,160],"y":31.6,"pt":{"name":"Sunlight","code":"13-0822","hex":"#EDD59E","de":1.2}},{"n":"Montasio","o":"Italy","m":"Cow","h":"#F2DFA6","p":15,"note":"","rgb":[242,223,166],"y":31.2,"pt":{"name":"Double Cream","code":"12-0715","hex":"#F3E0AC","de":1.2}},{"n":"Mahón","o":"Spain","m":"Cow","h":"#F0D78E","p":15,"note":"","rgb":[240,215,142],"y":40.1,"pt":{"name":"Sundress","code":"12-0729","hex":"#EBCF89","de":2.1}},{"n":"Shropshire Blue","o":"England","m":"Cow","h":"#EBA24A","p":15,"note":"","rgb":[235,162,74],"y":51.9,"pt":{"name":"Beeswax","code":"14-0941","hex":"#EBA851","de":1.9}},{"n":"Tête de Moine","o":"Switzerland","m":"Cow","h":"#F0DCA0","p":15,"note":"","rgb":[240,220,160],"y":33,"pt":{"name":"Mellow Yellow","code":"12-0720","hex":"#F0DD9D","de":1}},{"n":"Requeijão","o":"Brazil","m":"Cow","h":"#F8F3E2","p":15,"note":"","rgb":[248,243,226],"y":9.2,"pt":{"name":"Vanilla Ice","code":"11-0104","hex":"#F0EADA","de":2}},{"n":"Torta del Casar","o":"Spain","m":"Sheep","h":"#F3E7C2","p":14,"note":"","rgb":[243,231,194],"y":20.3,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.1}},{"n":"Graviera","o":"Greece","m":"Sheep","h":"#F0DA9E","p":14,"note":"","rgb":[240,218,158],"y":33.1,"pt":{"name":"Creamed Corn","code":"12-0730","hex":"#F6DE9E","de":1.3}},{"n":"Ossau-Iraty","o":"France","m":"Sheep","h":"#F1E1B4","p":14,"note":"","rgb":[241,225,180],"y":24.8,"pt":{"name":"Anise Flower","code":"12-0717","hex":"#F4E3B5","de":0.6}},{"n":"Crottin de Chavignol","o":"France","m":"Goat","h":"#F7F3E6","p":13,"note":"","rgb":[247,243,230],"y":7.1,"pt":{"name":"Cannoli Cream","code":"11-4302","hex":"#F0EFE2","de":1.7}},{"n":"Tetilla","o":"Spain","m":"Cow","h":"#F6E9BD","p":12,"note":"","rgb":[246,233,189],"y":23.9,"pt":{"name":"Pear Sorbet","code":"11-0615","hex":"#F3EAC3","de":1.8}},{"n":"Serra da Estrela","o":"Portugal","m":"Sheep","h":"#F3E6C0","p":12,"note":"","rgb":[243,230,192],"y":20.9,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":1.5}},{"n":"Manouri","o":"Greece","m":"Sheep / goat","h":"#FBF9F2","p":12,"note":"","rgb":[251,249,242],"y":3.8,"pt":{"name":"Stalactite","code":"11-4101","hex":"#F7F6F2","de":1.5}},{"n":"Bryndza","o":"Slovakia","m":"Sheep","h":"#F9F6EC","p":12,"note":"","rgb":[249,246,236],"y":5.4,"pt":{"name":"Marshmallow","code":"11-4300","hex":"#F0EEE4","de":1.8}},{"n":"Oscypek","o":"Poland","m":"Sheep","h":"#F4E9C8","p":12,"note":"","rgb":[244,233,200],"y":18.1,"pt":{"name":"Lemon Icing","code":"11-0515","hex":"#F6EBC8","de":0.7}},{"n":"Västerbotten","o":"Sweden","m":"Cow","h":"#F3E2A6","p":12,"note":"","rgb":[243,226,166],"y":32.6,"pt":{"name":"French Vanilla","code":"12-0722","hex":"#EFE1A7","de":1}},{"n":"Dry Jack","o":"USA","m":"Cow","h":"#F0D798","p":12,"note":"","rgb":[240,215,152],"y":34.9,"pt":{"name":"Creamed Corn","code":"12-0730","hex":"#F6DE9E","de":1.6}}],"AVG":{"yellow|natural":{"hex":"#FBDEAA","rgb":[251,222,170],"y":29.1,"pt":{"name":"Sunlight","code":"13-0822","hex":"#EDD59E","de":3},"tot":40.17,"maxYellowShare":27.1,"hankYellowShare":46.1,"rows":[{"k":"Mozzarella","lb":12.849,"hex":"#FBF7EC","y":6},{"k":"Cheddar","lb":10.886,"hex":"#F4B942","y":64.1},{"k":"Other American (Colby, Monterey Jack)","lb":5.167,"hex":"#F8D18E","y":37.9},{"k":"Other Italian (parmesan, provolone, ricotta, romano)","lb":3.481,"hex":"#F5E8C4","y":19.8},{"k":"Cream cheese & Neufchâtel","lb":2.96,"hex":"#FBF7ED","y":5.2},{"k":"Other cow's-milk cheese","lb":1.51,"hex":"#F5E0A3","y":33.4},{"k":"Hispanic (queso fresco, cotija, Oaxaca)","lb":1.239,"hex":"#FAF4E2","y":9.7},{"k":"Swiss","lb":0.932,"hex":"#F5E2A1","y":35.3},{"k":"Muenster","lb":0.543,"hex":"#F6EAC9","y":18.1},{"k":"Imported, not from cows (feta, goat, sheep)","lb":0.332,"hex":"#F6EED7","y":12.4},{"k":"Blue","lb":0.264,"hex":"#F1E7CD","y":14.5},{"k":"Brick","lb":0.005,"hex":"#F4E4AE","y":29.4}]},"white|natural":{"hex":"#F9EDD2","rgb":[249,237,210],"y":14.9,"pt":{"name":"Winter White","code":"11-0507","hex":"#F5ECD2","de":1.3},"tot":40.17,"maxYellowShare":0,"hankYellowShare":19,"rows":[{"k":"Mozzarella","lb":12.849,"hex":"#FBF7EC","y":6},{"k":"Cheddar","lb":10.886,"hex":"#F7F0DA","y":12},{"k":"Other American (Colby, Monterey Jack)","lb":5.167,"hex":"#F8D18E","y":37.9},{"k":"Other Italian (parmesan, provolone, ricotta, romano)","lb":3.481,"hex":"#F5E8C4","y":19.8},{"k":"Cream cheese & Neufchâtel","lb":2.96,"hex":"#FBF7ED","y":5.2},{"k":"Other cow's-milk cheese","lb":1.51,"hex":"#F5E0A3","y":33.4},{"k":"Hispanic (queso fresco, cotija, Oaxaca)","lb":1.239,"hex":"#FAF4E2","y":9.7},{"k":"Swiss","lb":0.932,"hex":"#F5E2A1","y":35.3},{"k":"Muenster","lb":0.543,"hex":"#F6EAC9","y":18.1},{"k":"Imported, not from cows (feta, goat, sheep)","lb":0.332,"hex":"#F6EED7","y":12.4},{"k":"Blue","lb":0.264,"hex":"#F1E7CD","y":14.5},{"k":"Brick","lb":0.005,"hex":"#F4E4AE","y":29.4}]},"yellow|processed":{"hex":"#FDD495","rgb":[253,212,149],"y":35.7,"pt":{"name":"Golden Haze","code":"12-0826","hex":"#FBD897","de":2.1},"tot":48.07,"maxYellowShare":39.1,"hankYellowShare":54.9,"rows":[{"k":"Mozzarella","lb":12.849,"hex":"#FBF7EC","y":6},{"k":"Cheddar","lb":10.886,"hex":"#F4B942","y":64.1},{"k":"Other American (Colby, Monterey Jack)","lb":5.167,"hex":"#F8D18E","y":37.9},{"k":"Other Italian (parmesan, provolone, ricotta, romano)","lb":3.481,"hex":"#F5E8C4","y":19.8},{"k":"Cream cheese & Neufchâtel","lb":2.96,"hex":"#FBF7ED","y":5.2},{"k":"Other cow's-milk cheese","lb":1.51,"hex":"#F5E0A3","y":33.4},{"k":"Hispanic (queso fresco, cotija, Oaxaca)","lb":1.239,"hex":"#FAF4E2","y":9.7},{"k":"Swiss","lb":0.932,"hex":"#F5E2A1","y":35.3},{"k":"Muenster","lb":0.543,"hex":"#F6EAC9","y":18.1},{"k":"Imported, not from cows (feta, goat, sheep)","lb":0.332,"hex":"#F6EED7","y":12.4},{"k":"Blue","lb":0.264,"hex":"#F1E7CD","y":14.5},{"k":"Brick","lb":0.005,"hex":"#F4E4AE","y":29.4},{"k":"Processed cheese (American singles, etc.)","lb":5.132,"hex":"#F7A21B","y":69.4},{"k":"Cheese foods and spreads","lb":2.774,"hex":"#F7A21B","y":69.4}]},"white|processed":{"hex":"#FDE0B6","rgb":[253,224,182],"y":23.8,"pt":{"name":"Apricot Gelato","code":"12-0817","hex":"#F5D7AF","de":2.1},"tot":48.07,"maxYellowShare":16.4,"hankYellowShare":32.3,"rows":[{"k":"Mozzarella","lb":12.849,"hex":"#FBF7EC","y":6},{"k":"Cheddar","lb":10.886,"hex":"#F7F0DA","y":12},{"k":"Other American (Colby, Monterey Jack)","lb":5.167,"hex":"#F8D18E","y":37.9},{"k":"Other Italian (parmesan, provolone, ricotta, romano)","lb":3.481,"hex":"#F5E8C4","y":19.8},{"k":"Cream cheese & Neufchâtel","lb":2.96,"hex":"#FBF7ED","y":5.2},{"k":"Other cow's-milk cheese","lb":1.51,"hex":"#F5E0A3","y":33.4},{"k":"Hispanic (queso fresco, cotija, Oaxaca)","lb":1.239,"hex":"#FAF4E2","y":9.7},{"k":"Swiss","lb":0.932,"hex":"#F5E2A1","y":35.3},{"k":"Muenster","lb":0.543,"hex":"#F6EAC9","y":18.1},{"k":"Imported, not from cows (feta, goat, sheep)","lb":0.332,"hex":"#F6EED7","y":12.4},{"k":"Blue","lb":0.264,"hex":"#F1E7CD","y":14.5},{"k":"Brick","lb":0.005,"hex":"#F4E4AE","y":29.4},{"k":"Processed cheese (American singles, etc.)","lb":5.132,"hex":"#F7A21B","y":69.4},{"k":"Cheese foods and spreads","lb":2.774,"hex":"#F7A21B","y":69.4}]}},"hank":{"yellow":66,"white":45},"max":{"yellow":10,"white":101},"whiteCheddar":{"hex":"#F7F0DA","y":12,"pt":{"name":"Papyrus","code":"11-0107","hex":"#F5EDD6","de":0.8}}};
+const {HANK,MAX,cheeses:D,AVG}=DATA;
+D.forEach((d,i)=>d.i=i);
+const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const verdict=(y,line)=>y>=line?'Yellow':'White';
+const rgbs=a=>a.join(', ');
 
-const svg=document.getElementById('svg'),tip=document.getElementById('tip'),q=document.getElementById('q'),lblBtn=document.getElementById('lbl');
+// scoreboard
+$('hl').textContent=HANK+'%';$('ml').textContent=MAX+'%';
+$('hy').textContent=DATA.hank.yellow;$('hw').textContent=DATA.hank.white;
+$('mw').textContent=DATA.max.white;$('my').textContent=DATA.max.yellow;
+$('hwin').textContent=DATA.hank.yellow>DATA.hank.white?'Yellow wins. Point Hank.':'White wins, even by Hank’s own rule.';
+$('mwin').textContent=DATA.max.white>DATA.max.yellow?'White wins. Point Max.':'Yellow wins, even by Max’s own rule.';
+
+// average cheese
+let ched='yellow',proc='natural';
+function avg(){
+  const a=AVG[ched+'|'+proc];
+  $('asw').style.background=a.hex;
+  $('apn').textContent=a.pt.name;
+  $('apc').textContent='Pantone '+a.pt.code+' TCX (nearest match)';
+  $('ay').textContent=a.y+'%';$('argb').textContent=rgbs(a.rgb);$('ahex').textContent=a.hex;
+  $('averd').innerHTML=`By Hank's line: <b class="hank">${verdict(a.y,HANK)}</b> · By Max's line: <b class="max">${verdict(a.y,MAX)}</b>`;
+  const mx=Math.max(...a.rows.map(r=>r.lb));
+  $('arows').innerHTML=a.rows.map(r=>`<div class="row"><span>${esc(r.k)}</span><div class="bar" style="width:${Math.max(2,r.lb/mx*100)}%;background:${r.hex}" title="${r.lb} lb"></div><em>${r.y}%</em></div>`).join('');
+  $('atot').textContent=a.tot;
+  $('cy').setAttribute('aria-pressed',ched==='yellow');$('cw').setAttribute('aria-pressed',ched==='white');
+  $('pn').setAttribute('aria-pressed',proc==='natural');$('pp').setAttribute('aria-pressed',proc==='processed');
+}
+$('cy').onclick=()=>{ched='yellow';avg()};$('cw').onclick=()=>{ched='white';avg()};
+$('pn').onclick=()=>{proc='natural';avg()};$('pp').onclick=()=>{proc='processed';avg()};
+avg();
+
+// chart
+const svg=$('svg'),tip=$('tip'),q=$('q'),lblBtn=$('lbl');
 let showLabels=true,sel=null,query='';
-const bMax=Math.ceil(Math.max(...D.map(d=>d.b))/10)*10;
-
+const xMax=Math.max(70,Math.ceil(Math.max(...D.map(d=>d.y))/10)*10);
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight,small=W<560;
-  const m={l:small?38:48,r:small?14:24,t:14,b:44};
-  const x=v=>m.l+(v/bMax)*(W-m.l-m.r),y=v=>H-m.b-(v/100)*(H-m.t-m.b);
+  const m={l:small?36:48,r:small?12:24,t:30,b:44};
+  const x=v=>m.l+(v/xMax)*(W-m.l-m.r),y=v=>H-m.b-(v/100)*(H-m.t-m.b);
   const r=small?6:8;
   let s='<g class="ax">';
-  for(let v=0;v<=bMax;v+=10)s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H-m.b}" opacity=".5"/><text x="${x(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`;
+  for(let v=0;v<=xMax;v+=10)s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H-m.b}" opacity=".5"/><text x="${x(v)}" y="${H-m.b+16}" text-anchor="middle">${v}%</text>`;
   for(let v=0;v<=100;v+=20)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" opacity=".5"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
-  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Yellowness (CIELAB b*) → more yellow</text>`;
-  s+=`<text transform="translate(12 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">Popularity (est. index) →</text></g>`;
-  // draw low-popularity first so popular dots sit on top
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Yellow % (0 = pure white, 100 = pure yellow)</text>`;
+  s+=`<text transform="translate(12 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">Popularity (est.) →</text></g>`;
+  // the two lines
+  for(const [v,c,t,dash] of [[HANK,'var(--hank)',"Hank's line",''],[MAX,'var(--max)',"Max's line",'6 5']]){
+    s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t-6}" y2="${H-m.b}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
+    s+=`<text class="rl" x="${x(v)+6}" y="${m.t+4}" fill="${c}">${t} · ${v}%</text>`;
+  }
   const order=[...D].sort((a,b)=>a.p-b.p);
   for(const d of order){
     const hit=!query||d.n.toLowerCase().includes(query);
-    s+=`<g class="dot${hit?'':' dim'}${sel===d.i?' sel':''}" data-i="${d.i}" tabindex="0" role="button" aria-label="${esc(d.n)}"><circle cx="${x(d.b)}" cy="${y(d.p)}" r="${r+7}" fill="transparent"/><circle class="c" cx="${x(d.b)}" cy="${y(d.p)}" r="${r}" fill="${d.h}" stroke="#191612" stroke-width="2"/></g>`;
+    s+=`<g class="dot${hit?'':' dim'}${sel===d.i?' sel':''}" data-i="${d.i}" tabindex="0" role="button" aria-label="${esc(d.n)}, ${d.y}% yellow"><circle cx="${x(d.y)}" cy="${y(d.p)}" r="${r+7}" fill="transparent"/><circle class="c" cx="${x(d.y)}" cy="${y(d.p)}" r="${r}" fill="${d.h}" stroke="#191612" stroke-width="2"/></g>`;
   }
-  // labels: most popular first (or search hits), skipping collisions
   if(showLabels||query){
-    const boxes=[],cand=query?D.filter(d=>d.n.toLowerCase().includes(query)):[...D].sort((a,b)=>b.p-a.p).slice(0,small?12:26);
+    const boxes=[{x:x(HANK),y:m.t-10,w:110,h:18},{x:x(MAX),y:m.t-10,w:110,h:18}];
+    const cand=query?D.filter(d=>d.n.toLowerCase().includes(query)):[...D].sort((a,b)=>b.p-a.p).slice(0,small?12:26);
     if(sel!==null&&!cand.includes(D[sel]))cand.unshift(D[sel]);
     for(const d of cand){
-      const w=d.n.length*6.6,cx=x(d.b),cy=y(d.p);
+      const w=d.n.length*6.6,cx=x(d.y),cy=y(d.p);
       let bx=cx+r+4,anchor='start';
       if(bx+w>W-m.r){bx=cx-r-4-w;anchor='end'}
       const box={x:bx,y:cy-8,w,h:15};
@@ -263,28 +254,27 @@ function draw(){
   }
   svg.innerHTML=s;
   const hits=query?D.filter(d=>d.n.toLowerCase().includes(query)).length:D.length;
-  document.getElementById('count').textContent=query?`${hits} match${hits===1?'':'es'}`:`${D.length} cheeses`;
+  $('count').textContent=query?`${hits} match${hits===1?'':'es'}`:`${D.length} cheeses`;
 }
 
 function pick(i){
   sel=i;const d=D[i];
-  document.getElementById('sw').style.background=d.h;
-  document.getElementById('cn').textContent=d.n;
-  const rows=[["Origin",d.o],["Milk",d.m],["Popularity",d.p+" / 100"],["Yellowness",d.b],["Color",d.h]];
-  document.getElementById('cd').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
-  document.getElementById('cx').textContent=d.note||'Popularity is an estimate (see notes below).';
+  $('sw').style.background=d.h;
+  $('cn').textContent=d.n;
+  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Hank says",verdict(d.y,HANK)],["Max says",verdict(d.y,MAX)],["Origin",d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
+  $('cd').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('cx').textContent=d.note||'';
   draw();
 }
-
 svg.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(+g.dataset.i)});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}});
 svg.addEventListener('pointermove',e=>{
   const g=e.target.closest('.dot');
   if(!g){tip.style.display='none';return}
   const d=D[+g.dataset.i],box=svg.parentElement.getBoundingClientRect();
-  tip.innerHTML=`<i style="background:${d.h}"></i><b>${esc(d.n)}</b><br>Popularity ${d.p} · Yellowness ${d.b}`;
+  tip.innerHTML=`<b>${esc(d.n)}</b> · ${d.y}% yellow<br><span class="sw" style="width:10px;height:10px;background:${d.pt.hex}"></span> Pantone ${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">· Hank:</span> ${verdict(d.y,HANK)} <span class="m">· Max:</span> ${verdict(d.y,MAX)}`;
   tip.style.display='block';
-  let lx=e.clientX-box.left+14,ly=e.clientY-box.top-48;
+  let lx=e.clientX-box.left+14,ly=e.clientY-box.top-70;
   if(lx+tip.offsetWidth>box.width)lx=e.clientX-box.left-tip.offsetWidth-14;
   tip.style.left=Math.max(4,lx)+'px';tip.style.top=Math.max(4,ly)+'px';
 });
@@ -293,12 +283,13 @@ q.addEventListener('input',()=>{query=q.value.trim().toLowerCase();draw()});
 lblBtn.addEventListener('click',()=>{showLabels=!showLabels;lblBtn.setAttribute('aria-pressed',showLabels);draw()});
 
 // table
-let sk='p',dir=-1;
+const val=(d,k)=>k==='pn'?d.pt.name:k==='hk'?verdict(d.y,HANK):k==='mx'?verdict(d.y,MAX):k==='h'?d.h:d[k];
+let sk='y',dir=-1;
 function table(){
-  const rows=[...D].sort((a,b)=>{const A=a[sk],B=b[sk];return (typeof A==='number'?A-B:String(A).localeCompare(B))*dir});
-  document.querySelector('#tbl tbody').innerHTML=rows.map(d=>`<tr><td>${esc(d.n)}</td><td>${esc(d.o)}</td><td>${esc(d.m)}</td><td>${d.p}</td><td>${d.b}</td><td><i style="background:${d.h}"></i>${d.h}</td></tr>`).join('');
+  const rows=[...D].sort((a,b)=>{const A=val(a,sk),B=val(b,sk);return (typeof A==='number'?A-B:String(A).localeCompare(B))*dir});
+  document.querySelector('#tbl tbody').innerHTML=rows.map(d=>`<tr><td><span class="sw" style="width:14px;height:14px;background:${d.h};margin-right:8px"></span>${esc(d.n)}</td><td>${d.y}%</td><td>${esc(d.pt.name)} ${esc(d.pt.code)}</td><td>${rgbs(d.rgb)}</td><td>${verdict(d.y,HANK)}</td><td>${verdict(d.y,MAX)}</td><td>${d.p}</td><td>${esc(d.o)}</td></tr>`).join('');
 }
-document.querySelector('#tbl thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;dir=sk===k?-dir:(k==='n'||k==='o'||k==='m'?1:-1);sk=k;table()});
+document.querySelector('#tbl thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;dir=sk===k?-dir:(['n','o','pn','hk','mx','h'].includes(k)?1:-1);sk=k;table()});
 
 const ro=new ResizeObserver(draw);ro.observe(svg);
 table();draw();

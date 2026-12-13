@@ -1,0 +1,135 @@
+// Pardon My Cheese generator. Builds the cheese verdict page: computes yellow %, nearest Pantone TCX, and
+// the USDA pounds-weighted average color, then fills template.html.
+const fs = require("fs");
+const path = require("path");
+const DIR = __dirname;
+const PANTONE = JSON.parse(fs.readFileSync(path.join(DIR, "pantone-tcx.json"), "utf8"));
+// Default output is the live Stuff page; pass a path to write somewhere else.
+const OUT = process.argv[2] || path.join(DIR, "..", "..", "src", "content", "stuff", "cheese-popularity-yellowness.html");
+
+// Cheese list: [name, origin, milk, hex, popularity, note]
+const RAW = JSON.parse(fs.readFileSync(path.join(DIR, "raw.json"), "utf8"));
+if (RAW.length !== 111) throw new Error(`expected 111 cheeses, got ${RAW.length}`);
+
+// ---- color math -----------------------------------------------------------
+const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+function rgb(hex) { return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); }
+function lab(hex) {
+  const [r, g, b] = rgb(hex).map(lin);
+  const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+}
+const finv = t => t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787;
+function labToHex([L, a, b]) {
+  const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;
+  const X = finv(fx) * 0.95047, Y = finv(fy), Z = finv(fz) * 1.08883;
+  const lr = 3.2406 * X - 1.5372 * Y - 0.4986 * Z, lg = -0.9689 * X + 1.8758 * Y + 0.0415 * Z, lb = 0.0557 * X - 0.2040 * Y + 1.0570 * Z;
+  const g = v => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+  return "#" + [lr, lg, lb].map(g).map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function de2000(l1, l2) {
+  const [L1, a1, b1] = l1, [L2, a2, b2] = l2, rad = Math.PI / 180;
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), Cb = (C1 + C2) / 2;
+  const G = 0.5 * (1 - Math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7)));
+  const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
+  const h = (b, a) => { if (b === 0 && a === 0) return 0; const x = Math.atan2(b, a) / rad; return x < 0 ? x + 360 : x; };
+  const h1 = h(b1, a1p), h2 = h(b2, a2p);
+  const dL = L2 - L1, dC = C2p - C1p;
+  let dh = 0; if (C1p * C2p) { dh = h2 - h1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360; }
+  const dH = 2 * Math.sqrt(C1p * C2p) * Math.sin(dh / 2 * rad);
+  const Lb = (L1 + L2) / 2, Cbp = (C1p + C2p) / 2;
+  let hb = h1 + h2; if (C1p * C2p) { if (Math.abs(h1 - h2) > 180) hb += h1 + h2 < 360 ? 360 : -360; hb /= 2; }
+  const T = 1 - 0.17 * Math.cos((hb - 30) * rad) + 0.24 * Math.cos(2 * hb * rad) + 0.32 * Math.cos((3 * hb + 6) * rad) - 0.2 * Math.cos((4 * hb - 63) * rad);
+  const dth = 30 * Math.exp(-(((hb - 275) / 25) ** 2)), RC = 2 * Math.sqrt(Cbp ** 7 / (Cbp ** 7 + 25 ** 7));
+  const SL = 1 + 0.015 * (Lb - 50) ** 2 / Math.sqrt(20 + (Lb - 50) ** 2), SC = 1 + 0.045 * Cbp, SH = 1 + 0.015 * Cbp * T;
+  const RT = -Math.sin(2 * dth * rad) * RC;
+  return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
+}
+
+// Yellow % = how far a color sits along the straight line from pure white
+// (#FFFFFF) to pure yellow (#FFFF00) in CIELAB. 50% is exactly the point that
+// is equally close to both, so "closer to yellow than white" == over 50%.
+const WHITE = lab("#FFFFFF"), YELLOW = lab("#FFFF00");
+const axis = YELLOW.map((v, i) => v - WHITE[i]), axis2 = axis.reduce((s, v) => s + v * v, 0);
+function yellowPct(L) {
+  const t = L.reduce((s, v, i) => s + (v - WHITE[i]) * axis[i], 0) / axis2;
+  return Math.round(Math.max(0, Math.min(1, t)) * 1000) / 10;
+}
+const PLAB = PANTONE.map(p => ({ ...p, L: lab(p.h) }));
+function nearestPantone(L) {
+  let best = null, bd = Infinity;
+  for (const p of PLAB) { const d = de2000(L, p.L); if (d < bd) { bd = d; best = p; } }
+  return { name: best.n, code: best.c, hex: best.h, de: Math.round(bd * 10) / 10 };
+}
+
+// Sanity check the axis: the two endpoints must land on 0 and 100.
+if (yellowPct(WHITE) !== 0 || yellowPct(YELLOW) !== 100) throw new Error("yellow % axis endpoints wrong");
+
+const HANK = 20, MAX = 50;
+const cheeses = RAW.map(([n, o, mk, h, p, note]) => {
+  const L = lab(h);
+  return { n, o, m: mk, h, p, note, rgb: rgb(h), y: yellowPct(L), pt: nearestPantone(L) };
+});
+const byName = Object.fromEntries(cheeses.map(c => [c.n, c]));
+const need = n => { if (!byName[n]) throw new Error(`missing cheese ${n}`); return byName[n]; };
+
+// ---- USDA ERS per-capita consumption, 2025 (pounds/person) -------------------
+// Source: ERS "Per capita consumption of selected cheese varieties (annual)" CSV.
+const WHITE_CHEDDAR = "#F7F0DA";
+const avgLab = names => { const ls = names.map(n => lab(need(n).h)); return [0, 1, 2].map(i => ls.reduce((s, l) => s + l[i], 0) / ls.length); };
+const USDA = [
+  { k: "Mozzarella", lb: 12.849, stand: ["Mozzarella"] },
+  { k: "Cheddar", lb: 10.886, stand: ["Cheddar"], cheddar: true },
+  { k: "Other American (Colby, Monterey Jack)", lb: 5.167, stand: ["Colby", "Monterey Jack", "Colby Jack", "Pepper Jack"] },
+  { k: "Other Italian (parmesan, provolone, ricotta, romano)", lb: 3.481, stand: ["Parmigiano-Reggiano", "Provolone", "Ricotta", "Pecorino Romano"] },
+  { k: "Cream cheese & Neufchâtel", lb: 2.96, stand: ["Cream cheese", "Neufchâtel"] },
+  { k: "Other cow's-milk cheese", lb: 1.51, stand: ["Gouda", "Havarti", "Brie", "Camembert", "Edam", "Gruyère", "Fontina", "Asiago"] },
+  { k: "Hispanic (queso fresco, cotija, Oaxaca)", lb: 1.239, stand: ["Queso fresco", "Cotija", "Oaxaca", "Queso Chihuahua", "Panela"] },
+  { k: "Swiss", lb: 0.932, stand: ["Swiss / Emmental"] },
+  { k: "Muenster", lb: 0.543, stand: ["Muenster"] },
+  { k: "Imported, not from cows (feta, goat, sheep)", lb: 0.332, stand: ["Feta", "Goat cheese (chèvre)", "Manchego", "Pecorino Romano", "Halloumi"] },
+  { k: "Blue", lb: 0.264, stand: ["Gorgonzola", "Danish Blue", "Stilton", "Roquefort"] },
+  { k: "Brick", lb: 0.005, stand: ["Brick"] },
+];
+const PROCESSED = [
+  { k: "Processed cheese (American singles, etc.)", lb: 5.132, stand: ["American"] },
+  { k: "Cheese foods and spreads", lb: 2.774, stand: ["American"] },
+];
+function mix(cheddarHex, withProcessed) {
+  const rows = (withProcessed ? USDA.concat(PROCESSED) : USDA).map(r => {
+    const L = r.cheddar ? lab(cheddarHex) : avgLab(r.stand);
+    return { k: r.k, lb: r.lb, L, hex: labToHex(L), y: yellowPct(L) };
+  });
+  const tot = rows.reduce((s, r) => s + r.lb, 0);
+  const L = [0, 1, 2].map(i => rows.reduce((s, r) => s + r.L[i] * r.lb, 0) / tot);
+  const hex = labToHex(L);
+  const yellowLb = rows.filter(r => r.y >= MAX).reduce((s, r) => s + r.lb, 0);
+  const hankLb = rows.filter(r => r.y >= HANK).reduce((s, r) => s + r.lb, 0);
+  return { hex, rgb: rgb(hex), y: yellowPct(lab(hex)), pt: nearestPantone(lab(hex)), tot: Math.round(tot * 100) / 100,
+    maxYellowShare: Math.round(yellowLb / tot * 1000) / 10, hankYellowShare: Math.round(hankLb / tot * 1000) / 10,
+    rows: rows.map(({ k, lb, hex, y }) => ({ k, lb, hex, y })) };
+}
+const AVG = {
+  "yellow|natural": mix(need("Cheddar").h, false),
+  "white|natural": mix(WHITE_CHEDDAR, false),
+  "yellow|processed": mix(need("Cheddar").h, true),
+  "white|processed": mix(WHITE_CHEDDAR, true),
+};
+
+const score = line => ({ yellow: cheeses.filter(c => c.y >= line).length, white: cheeses.filter(c => c.y < line).length });
+const DATA = { HANK, MAX, cheeses, AVG, hank: score(HANK), max: score(MAX), whiteCheddar: { hex: WHITE_CHEDDAR, y: yellowPct(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
+
+const tpl = fs.readFileSync(path.join(DIR, "template.html"), "utf8");
+if (!tpl.includes("/*DATA*/null")) throw new Error("template placeholder missing");
+fs.writeFileSync(OUT, tpl.replace("/*DATA*/null", JSON.stringify(DATA)));
+
+// Report for the human.
+console.log("Hank (>=20%):", DATA.hank, " Max (>=50%):", DATA.max);
+for (const [k, v] of Object.entries(AVG)) console.log(k.padEnd(18), v.hex, v.y + "%", `${v.pt.name} ${v.pt.code} (dE ${v.pt.de})`, `tot ${v.tot} lb`, `max-yellow-lb ${v.maxYellowShare}%`, `hank-yellow-lb ${v.hankYellowShare}%`);
+console.log("white cheddar", DATA.whiteCheddar);
+const funny = cheeses.filter(c => /white|yellow|cream|ivory|milk|cheese|butter/i.test(c.pt.name)).map(c => `${c.n} -> ${c.pt.name}`);
+console.log("Pantone names worth noticing:", funny.join("; "));
+console.log("range of yellow %:", Math.min(...cheeses.map(c => c.y)), "to", Math.max(...cheeses.map(c => c.y)));
+console.log("worst Pantone match dE:", Math.max(...cheeses.map(c => c.pt.de)));

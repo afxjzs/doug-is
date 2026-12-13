@@ -1,0 +1,18 @@
+# Pardon My Cheese generator
+
+Builds `src/content/stuff/cheese-popularity-yellowness.html` (live at `/building/stuff/cheese-popularity-yellowness`).
+The page is generated: edit the files here, not the HTML in `src/content/stuff/`.
+
+```bash
+node scripts/pardon-my-cheese/build.js        # rewrites the Stuff page
+npm run stuff:shots -- cheese-popularity-yellowness   # then refresh its thumbnail
+```
+
+- `raw.json` — the 111 cheeses: `[name, origin, milk, hex, popularity, note]`. Hex is a picked typical inside color; popularity is an estimated 0–100 index (see the page's notes).
+- `template.html` — the page; `build.js` swaps `/*DATA*/null` for the computed data.
+- `build.js` — computes each cheese's yellow % (position on the CIELAB line from #FFFFFF to #FFFF00; Max's line = 50%, Hank's line = 20%), its nearest Pantone TCX color (CIEDE2000), and the USDA pounds-weighted average cheese color. USDA figures are 2025 per-capita consumption by type, hard-coded in `build.js` from ERS "Per capita consumption of selected cheese varieties (annual)".
+- `pantone-tcx.json` — 2,800 Pantone TCX names, codes and screen hex values, extracted from the `pantone-tcx` npm package v2.2.4 (ISC License, © 2025 Pedro Duque).
+
+## Later: hot-or-not voting (not built)
+
+Doug's idea: show one color swatch at a time with no cheese name, and visitors vote "yellow" or "white". Each color's verdict becomes the crowd's majority. Needs a database (a Supabase table for votes plus an API route with rate limiting), so it waits until that's worth building.
