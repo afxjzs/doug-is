@@ -117,6 +117,7 @@ header b{color:var(--ink);font-weight:500}
 <div class="bar2">
 <input id="q" type="search" placeholder="Find a cheese (e.g. gouda, feta)" aria-label="Find a cheese">
 <button id="lbl" aria-pressed="true">Labels</button>
+<button id="ita" aria-pressed="false">Show only Italian cheeses</button>
 <span id="count"></span>
 </div>
 
@@ -133,6 +134,7 @@ svg{display:block;width:100%;height:clamp(440px,70vh,740px);touch-action:manipul
 #tip{position:absolute;pointer-events:none;background:#000e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;display:none;width:max-content;max-width:min(300px,calc(100% - 16px));z-index:2}
 #tip.pin{border-color:#fff4}
 #tip b.t{font-size:15px}
+#tip .fl{font-size:16px}
 #tip i.f{display:block;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-style:normal;color:var(--ink)}
 #tip .sw{width:11px;height:11px;margin-right:5px}
 #tip .m{color:var(--mute)}
@@ -230,7 +232,8 @@ avg();
 
 // chart
 const svg=$('svg'),tip=$('tip'),q=$('q'),lblBtn=$('lbl');
-let showLabels=true,sel=null,query='';
+let showLabels=true,sel=null,query='',italy=false;
+const match=d=>(!query||d.n.toLowerCase().includes(query))&&(!italy||d.o==='Italy');
 const xMax=Math.max(70,Math.ceil(Math.max(...D.map(d=>d.y))/10)*10);
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight,small=W<560;
@@ -250,16 +253,16 @@ function draw(){
   }
   const order=[...D].sort((a,b)=>a.p-b.p);
   for(const d of order){
-    const hit=!query||d.n.toLowerCase().includes(query);
+    const hit=match(d);
     s+=`<g class="dot${hit?'':' dim'}${sel===d.i?' sel':''}" data-i="${d.i}" tabindex="0" role="button" aria-label="${esc(d.n)}, ${d.y}% yellow"><circle cx="${x(d.y)}" cy="${y(d.p)}" r="${r+7}" fill="transparent"/><circle class="c" cx="${x(d.y)}" cy="${y(d.p)}" r="${r}" fill="${d.h}" stroke="#191612" stroke-width="2"/></g>`;
   }
   // Pepper Jack started the fight, so it always gets a ring and a label.
   const pj=D.find(d=>d.n==='Pepper Jack');
-  if(pj)s+=`<circle cx="${x(pj.y)}" cy="${y(pj.p)}" r="${r+5}" fill="none" stroke="var(--acc)" stroke-width="2.5" pointer-events="none"/>`;
-  if(showLabels||query){
+  if(pj&&match(pj))s+=`<circle cx="${x(pj.y)}" cy="${y(pj.p)}" r="${r+5}" fill="none" stroke="var(--acc)" stroke-width="2.5" pointer-events="none"/>`;
+  if(showLabels||query||italy){
     const boxes=[{x:x(YLINE),y:m.t-10,w:150,h:18},{x:x(WLINE),y:m.t-10,w:150,h:18}];
-    const cand=query?D.filter(d=>d.n.toLowerCase().includes(query)):[...D].sort((a,b)=>b.p-a.p).slice(0,small?12:26);
-    if(pj&&!cand.includes(pj))cand.unshift(pj);else if(pj){cand.splice(cand.indexOf(pj),1);cand.unshift(pj)}
+    const cand=(query||italy)?D.filter(match):[...D].sort((a,b)=>b.p-a.p).slice(0,small?12:26);
+    if(pj&&match(pj)&&!cand.includes(pj))cand.unshift(pj);else if(pj&&match(pj)){cand.splice(cand.indexOf(pj),1);cand.unshift(pj)}
     if(sel!==null&&!cand.includes(D[sel]))cand.unshift(D[sel]);
     for(const d of cand){
       const w=d.n.length*6.6,cx=x(d.y),cy=y(d.p);
@@ -272,22 +275,22 @@ function draw(){
     }
   }
   svg.innerHTML=s;
-  const hits=query?D.filter(d=>d.n.toLowerCase().includes(query)).length:D.length;
-  $('count').textContent=query?`${hits} match${hits===1?'':'es'}`:`${D.length} cheeses`;
+  const hits=D.filter(match).length;
+  $('count').textContent=italy&&!query?`${hits} Italian cheeses`:query?`${hits} match${hits===1?'':'es'}`:`${D.length} cheeses`;
 }
 
 function pick(i){
   sel=i;const d=D[i];
   $('sw').style.background=d.h;
   $('cn').textContent=d.n;
-  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Eaten",d.lb.solo?lbs(d.lb.v)+'/person/yr':lbs(d.lb.v)+'/person/yr (whole \u201c'+d.lb.g+'\u201d group)'],[TY+" says",vY(d)],[TW+" says",vW(d)],["CIE whiteness",d.cie.W+(d.cie.white?" (passes)":" (fails, needs over 40)")],["Origin",d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
+  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Eaten",d.lb.solo?lbs(d.lb.v)+'/person/yr':lbs(d.lb.v)+'/person/yr (whole \u201c'+d.lb.g+'\u201d group)'],[TY+" says",vY(d)],[TW+" says",vW(d)],["CIE whiteness",d.cie.W+(d.cie.white?" (passes)":" (fails, needs over 40)")],["Origin",(d.flag?d.flag+" ":"")+d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
   $('cd').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('cx').textContent=[d.fact,d.note].filter(Boolean).join(' ');
   draw();
 }
 const lbs=v=>(Math.round(v*10)/10)+' lb';
 const lbText=d=>d.lb.solo?`${lbs(d.lb.v)} per person a year`:`${lbs(d.lb.v)} per person a year for all \u201c${esc(d.lb.g)}\u201d (USDA doesn\u2019t count ${esc(d.n)} alone)`;
-const tipHTML=d=>`<b class="t">${esc(d.n)}</b><br><span class="sw" style="background:${d.h}"></span>${d.y}% yellow <br><span class="m">${TY}:</span> ${vY(d)} <span class="m">\u00b7 ${TW}:</span> ${vW(d)}<br><span class="m">Pantone</span> <span class="sw" style="background:${d.pt.hex}"></span>${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">\u00b7</span> ${d.h}<br><span class="m">Eaten:</span> ${lbText(d)}${d.fact?`<br><i class="f">${esc(d.fact)}</i>`:''}`;
+const tipHTML=d=>`<b class="t">${esc(d.n)}</b>${d.flag?` <span class="fl" title="${esc(d.o)}">${d.flag}</span>`:''}<br><span class="m">${esc(d.o)}</span><br><span class="sw" style="background:${d.h}"></span>${d.y}% yellow <br><span class="m">${TY}:</span> ${vY(d)} <span class="m">\u00b7 ${TW}:</span> ${vW(d)}<br><span class="m">Pantone</span> <span class="sw" style="background:${d.pt.hex}"></span>${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">\u00b7</span> ${d.h}<br><span class="m">Eaten:</span> ${lbText(d)}${d.fact?`<br><i class="f">${esc(d.fact)}</i>`:''}`;
 let pinned=null;
 function showTip(d,px,py){
   const box=svg.parentElement.getBoundingClientRect();
@@ -327,6 +330,7 @@ svg.addEventListener('pointerleave',()=>{if(pinned===null)tip.style.display='non
 new ResizeObserver(()=>{pinned=null;tip.classList.remove('pin');tip.style.display='none'}).observe(svg.parentElement);
 q.addEventListener('input',()=>{query=q.value.trim().toLowerCase();draw()});
 lblBtn.addEventListener('click',()=>{showLabels=!showLabels;lblBtn.setAttribute('aria-pressed',showLabels);draw()});
+$('ita').addEventListener('click',()=>{italy=!italy;$('ita').setAttribute('aria-pressed',italy);draw()});
 
 // table
 const val=(d,k)=>k==='lb'?d.lb.v:k==='pn'?d.pt.name:k==='hk'?vY(d):k==='mx'?vW(d):k==='h'?d.h:d[k];

@@ -208,6 +208,25 @@ const notWhiteMin = Math.min(...cheeses.filter(c => !c.cie.white).map(c => c.y))
 if (!(whiteMax < notWhiteMin)) throw new Error(`CIE white/not-white overlap on the yellow % axis: ${whiteMax} vs ${notWhiteMin}`);
 const YLINE = Math.round((whiteMax + notWhiteMin) / 2 * 10) / 10;
 
+// ---- country flags (popup) ---------------------------------------------------
+// ISO codes per origin; regions with no single flag (Levant, Balkans, Latin
+// America) get none rather than a guess. England and Wales use the
+// subdivision flags.
+const FLAG_CODES = {
+  France: ["FR"], Italy: ["IT"], USA: ["US"], England: ["gbeng"], Spain: ["ES"], Switzerland: ["CH"],
+  Netherlands: ["NL"], Greece: ["GR"], Mexico: ["MX"], Germany: ["DE"], Denmark: ["DK"], Norway: ["NO"],
+  India: ["IN"], Cyprus: ["CY"], "USA / Canada": ["US", "CA"], "Belgium / Germany": ["BE", "DE"],
+  "France / Switzerland": ["FR", "CH"], Wales: ["gbwls"], Bulgaria: ["BG"], Brazil: ["BR"], Portugal: ["PT"],
+  Slovakia: ["SK"], Poland: ["PL"], Sweden: ["SE"], Levant: [], "Latin America": [], Balkans: [],
+};
+const flagEmoji = code => code.length === 2
+  ? String.fromCodePoint(...[...code].map(ch => 0x1f1e6 + ch.charCodeAt(0) - 65))
+  : String.fromCodePoint(0x1f3f4, ...[...code].map(ch => 0xe0000 + ch.charCodeAt(0)), 0xe007f);
+for (const c of cheeses) {
+  if (!(c.o in FLAG_CODES)) throw new Error(`no flag entry for origin "${c.o}" (${c.n})`);
+  c.flag = FLAG_CODES[c.o].map(flagEmoji).join("");
+}
+
 const score = line => ({ yellow: cheeses.filter(c => c.y >= line).length, white: cheeses.filter(c => c.y < line).length });
 const yellowScore = { yellow: cheeses.filter(c => !c.cie.white).length, white: cheeses.filter(c => c.cie.white).length };
 const DATA = { TEAMS, YLINE, WLINE, cieSplit: { whiteMax, notWhiteMin }, cheeses, AVG, teamYellow: yellowScore, teamWhite: score(WLINE), whiteCheddar: { hex: WHITE_CHEDDAR, y: yellowPct(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
