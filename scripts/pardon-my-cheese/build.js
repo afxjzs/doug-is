@@ -1,6 +1,9 @@
-// Pardon My Cheese generator. Builds the cheese verdict page: computes yellow %, nearest Pantone TCX, and
-// the USDA pounds-weighted average color, then fills template.html.
+// Pardon My Cheese generator. Builds the cheese verdict page: the official
+// US color name (ISCC-NBS) and Munsell chroma for every color, the CIE
+// whiteness ("bedsheet") test, nearest Pantone TCX, and the USDA
+// pounds-weighted average color, then fills template.html.
 const fs = require("fs");
+const { execFileSync } = require("child_process");
 const path = require("path");
 const DIR = __dirname;
 const PANTONE = JSON.parse(fs.readFileSync(path.join(DIR, "pantone-tcx.json"), "utf8"));
@@ -48,15 +51,6 @@ function de2000(l1, l2) {
   return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
 }
 
-// Non-white score = how far a color sits from pure white (#FFFFFF) in
-// CIELAB, scaled so pure yellow (#FFFF00) is 100. It counts every way a
-// color can leave white: yellow, orange, and dark (Brunost is brown, so it
-// lands far right). Team White's line is 50: at least half as far from white
-// as pure yellow is.
-const WHITE = lab("#FFFFFF"), YELLOW = lab("#FFFF00");
-const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
-const REF = dist(WHITE, YELLOW);
-function nonWhite(L) { return Math.round(dist(L, WHITE) / REF * 1000) / 10; }
 const PLAB = PANTONE.map(p => ({ ...p, L: lab(p.h) }));
 function nearestPantone(L) {
   let best = null, bd = Infinity;
@@ -64,18 +58,20 @@ function nearestPantone(L) {
   return { name: best.n, code: best.c, hex: best.h, de: Math.round(bd * 10) / 10 };
 }
 
-// Sanity check the axis: the two endpoints must land on 0 and 100.
-if (nonWhite(WHITE) !== 0 || nonWhite(YELLOW) !== 100) throw new Error("non-white axis endpoints wrong");
 
 // Team names, plus the easter-egg name that shows when you hover or tap one.
 const TEAMS = {
   yellow: { name: "Team Yellow", egg: "Team Glenn Tape Watch" },
   white: { name: "Team White", egg: "Team Mark Wahlberg" },
 };
-// Team White's line: not white only if at least half as far from white as pure yellow.
-const WLINE = 50;
+// The official line: in the ISCC-NBS color dictionary, light yellow-ish
+// colors are "yellowish white" below Munsell chroma 2 and "pale yellow" from
+// 2 up (System_ISCC-NBS.txt, blocks 92 and 89). The verdict for each color
+// comes from its block name; OLINE is only where the line is drawn, and the
+// build checks that the names really split there.
+const OLINE = 2;
 
-// Team Yellow's test: CIE whiteness (CIE 15, 1986/2004), D65 / 2-degree.
+// The bedsheet test: CIE whiteness (CIE 15, 1986/2004), D65 / 2-degree.
 // A color counts as "a white" only if 40 < W < 5Y - 280 and -4 < Tw < 2.
 // Anything outside those limits is not white.
 function cieWhite(hex) {
@@ -88,7 +84,7 @@ function cieWhite(hex) {
 if (!cieWhite("#FFFFFF").white || cieWhite("#FFFF00").white) throw new Error("CIE whiteness sanity check failed");
 const cheeses = RAW.map(([n, o, mk, h, p, note]) => {
   const L = lab(h);
-  return { n, o, m: mk, h, p, note, rgb: rgb(h), y: nonWhite(L), pt: nearestPantone(L) };
+  return { n, o, m: mk, h, p, note, rgb: rgb(h), pt: nearestPantone(L) };
 });
 const byName = Object.fromEntries(cheeses.map(c => [c.n, c]));
 const need = n => { if (!byName[n]) throw new Error(`missing cheese ${n}`); return byName[n]; };
@@ -118,16 +114,13 @@ const PROCESSED = [
 function mix(cheddarHex, withProcessed) {
   const rows = (withProcessed ? USDA.concat(PROCESSED) : USDA).map(r => {
     const L = r.cheddar ? lab(cheddarHex) : avgLab(r.stand);
-    return { k: r.k, lb: r.lb, L, hex: labToHex(L), y: nonWhite(L) };
+    return { k: r.k, lb: r.lb, L, hex: labToHex(L) };
   });
   const tot = rows.reduce((s, r) => s + r.lb, 0);
   const L = [0, 1, 2].map(i => rows.reduce((s, r) => s + r.L[i] * r.lb, 0) / tot);
   const hex = labToHex(L);
-  const yellowLb = rows.filter(r => r.y >= WLINE).reduce((s, r) => s + r.lb, 0);
-  const ylb = rows.filter(r => !cieWhite(r.hex).white).reduce((s, r) => s + r.lb, 0);
-  return { hex, rgb: rgb(hex), y: nonWhite(lab(hex)), pt: nearestPantone(lab(hex)), tot: Math.round(tot * 100) / 100,
-    teamWhiteYellowShare: Math.round(yellowLb / tot * 1000) / 10, cie: cieWhite(hex), teamYellowShare: Math.round(ylb / tot * 1000) / 10,
-    rows: rows.map(({ k, lb, hex, y }) => ({ k, lb, hex, y })) };
+  return { hex, rgb: rgb(hex), pt: nearestPantone(lab(hex)), tot: Math.round(tot * 100) / 100, cie: cieWhite(hex),
+    rows: rows.map(({ k, lb, hex }) => ({ k, lb, hex })) };
 }
 const AVG = {
   "yellow|natural": mix(need("Cheddar").h, false),
@@ -170,7 +163,7 @@ for (const names of Object.values(GROUP_OF)) for (const n of names) need(n); // 
 
 // ---- fun facts (only where we have a solid one) ---------------------------
 const FACTS = {
-  "Pepper Jack": "The cheese that started it, picked as a yellow thing in the Pardon My Take Mount Rushmore of Yellow Things draft. CIE whiteness: -6.6. White needs over 40.",
+  "Pepper Jack": "The cheese that started it, picked as a yellow thing in the Pardon My Take Mount Rushmore of Yellow Things draft. Its official color name is pale yellow.",
   "Cheddar": "Cheddar's orange comes from annatto, a dye made from achiote seeds. Without it, cheddar is close to white.",
   "American": "James L. Kraft patented his process cheese in 1916. Slices came later.",
   "Mozzarella": "The original is made from water buffalo milk near Naples. Most US mozzarella is cow's milk.",
@@ -201,12 +194,34 @@ const FACTS = {
 for (const n of Object.keys(FACTS)) need(n).fact = FACTS[n];
 
 for (const c of cheeses) c.cie = cieWhite(c.h);
-// Where CIE's limit lands on the non-white axis. Only drawn as a line if it
-// splits the cheeses cleanly; otherwise stop and look.
-const whiteMax = Math.max(...cheeses.filter(c => c.cie.white).map(c => c.y));
-const notWhiteMin = Math.min(...cheeses.filter(c => !c.cie.white).map(c => c.y));
-if (!(whiteMax < notWhiteMin)) throw new Error(`CIE white/not-white overlap on the non-white axis: ${whiteMax} vs ${notWhiteMin}`);
-const YLINE = Math.round((whiteMax + notWhiteMin) / 2 * 10) / 10;
+
+// ---- official color names (ISCC-NBS) -----------------------------------------
+// One Python call names every color we show: cheeses, the average blends and
+// their USDA rows. If it fails, the build fails.
+const needHex = new Set([...cheeses.map(c => c.h), WHITE_CHEDDAR]);
+for (const a of Object.values(AVG)) { needHex.add(a.hex); for (const r of a.rows) needHex.add(r.hex); }
+const ISCC = JSON.parse(execFileSync("python3", ["-I", path.join(DIR, "iscc", "iscc.py")], { input: JSON.stringify([...needHex]), encoding: "utf8" }));
+function official(hex) {
+  const r = ISCC[hex];
+  if (!r) throw new Error(`no ISCC-NBS result for ${hex}`);
+  const chroma = /^N/.test(r.munsell) ? 0 : Number(r.munsell.match(/\/([0-9.]+)$/)[1]);
+  if (!Number.isFinite(chroma)) throw new Error(`bad Munsell ${r.munsell} for ${hex}`);
+  return { name: r.name, munsell: r.munsell, chroma: Math.round(chroma * 100) / 100, white: r.white };
+}
+for (const c of cheeses) { c.iscc = official(c.h); c.y = c.iscc.chroma; }
+for (const a of Object.values(AVG)) { a.iscc = official(a.hex); a.y = a.iscc.chroma; for (const r of a.rows) { r.iscc = official(r.hex); r.y = r.iscc.chroma; } }
+
+// The official names must split cleanly at OLINE, or the drawn line would lie.
+const offWhiteMax = Math.max(...cheeses.filter(c => c.iscc.white).map(c => c.y));
+const offNotMin = Math.min(...cheeses.filter(c => !c.iscc.white).map(c => c.y));
+if (!(offWhiteMax < OLINE && OLINE <= offNotMin)) throw new Error(`official names don't split at chroma ${OLINE}: whites up to ${offWhiteMax}, not-whites from ${offNotMin}`);
+
+// Where the bedsheet test flips on the chroma axis. It weighs lightness and
+// tint too, so it's a band, not a line.
+const band = {
+  lo: Math.min(...cheeses.filter(c => !c.cie.white).map(c => c.y)),
+  hi: Math.max(...cheeses.filter(c => c.cie.white).map(c => c.y)),
+};
 
 // ---- country flags (popup) ---------------------------------------------------
 // ISO codes per origin; regions with no single flag (Levant, Balkans, Latin
@@ -227,20 +242,18 @@ for (const c of cheeses) {
   c.flag = FLAG_CODES[c.o].map(flagEmoji).join("");
 }
 
-const score = line => ({ yellow: cheeses.filter(c => c.y >= line).length, white: cheeses.filter(c => c.y < line).length });
-const yellowScore = { yellow: cheeses.filter(c => !c.cie.white).length, white: cheeses.filter(c => c.cie.white).length };
-const DATA = { TEAMS, YLINE, WLINE, cieSplit: { whiteMax, notWhiteMin }, cheeses, AVG, teamYellow: yellowScore, teamWhite: score(WLINE), whiteCheddar: { hex: WHITE_CHEDDAR, y: nonWhite(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
+const tally = f => ({ white: cheeses.filter(f).length, notWhite: cheeses.filter(c => !f(c)).length });
+const DATA = { TEAMS, OLINE, band, cheeses, AVG, official: tally(c => c.iscc.white), bedsheet: tally(c => c.cie.white),
+  whiteCheddar: { hex: WHITE_CHEDDAR, iscc: official(WHITE_CHEDDAR), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
 
 const tpl = fs.readFileSync(path.join(DIR, "template.html"), "utf8");
 if (!tpl.includes("/*DATA*/null")) throw new Error("template placeholder missing");
 fs.writeFileSync(OUT, tpl.replace("/*DATA*/null", JSON.stringify(DATA)));
 
 // Report for the human.
-console.log(`Team Yellow (CIE, line ${YLINE}%):`, DATA.teamYellow, ` Team White (>=${WLINE}%):`, DATA.teamWhite, "split", DATA.cieSplit);
-for (const [k, v] of Object.entries(AVG)) console.log(k.padEnd(18), v.hex, v.y + "%", `${v.pt.name} ${v.pt.code} (dE ${v.pt.de})`, `tot ${v.tot} lb`, `CIE W ${v.cie.W} white=${v.cie.white}`);
-console.log("white cheddar", DATA.whiteCheddar);
-const funny = cheeses.filter(c => /white|yellow|cream|ivory|milk|cheese|butter/i.test(c.pt.name)).map(c => `${c.n} -> ${c.pt.name}`);
-console.log("Pantone names worth noticing:", funny.join("; "));
-console.log("range of yellow %:", Math.min(...cheeses.map(c => c.y)), "to", Math.max(...cheeses.map(c => c.y)));
+console.log(`Official line (chroma ${OLINE}):`, DATA.official, `| bedsheet (CIE):`, DATA.bedsheet, "| bedsheet band", band);
+for (const [k, v] of Object.entries(AVG)) console.log(k.padEnd(18), v.hex, `chroma ${v.y}`, v.iscc.name, "|", `${v.pt.name} ${v.pt.code}`, `| CIE W ${v.cie.W} white=${v.cie.white}`);
+console.log("white cheddar", JSON.stringify(DATA.whiteCheddar));
+console.log("chroma range:", Math.min(...cheeses.map(c => c.y)), "to", Math.max(...cheeses.map(c => c.y)));
+console.log("official names:", JSON.stringify(cheeses.reduce((m, c) => (m[c.iscc.name] = (m[c.iscc.name] || 0) + 1, m), {})));
 console.log("pounds groups:", JSON.stringify(groupSize));
-console.log("worst Pantone match dE:", Math.max(...cheeses.map(c => c.pt.de)));
