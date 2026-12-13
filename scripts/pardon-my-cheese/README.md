@@ -11,6 +11,8 @@ npm run stuff:shots -- cheese-popularity-yellowness   # then refresh its thumbna
 - `raw.json` — the 111 cheeses: `[name, origin, milk, hex, popularity, note]`. Hex is a picked typical inside color; popularity is an estimated 0–100 index (see the page's notes).
 - `template.html` — the page; `build.js` swaps `/*DATA*/null` for the computed data.
 - `build.js` — computes each cheese's yellow % (position on the CIELAB line from #FFFFFF to #FFFF00; Max's line = 50%, Hank's line = 20%), its nearest Pantone TCX color (CIEDE2000), and the USDA pounds-weighted average cheese color. USDA figures are 2025 per-capita consumption by type, hard-coded in `build.js` from ERS "Per capita consumption of selected cheese varieties (annual)".
+- Per-cheese pounds: `GROUP_OF` in `build.js` maps each cheese to the USDA group it's counted in. Most cheeses share a group total, and the popup says so. Cottage cheese (2.6 lb, 2025) comes from USDA's dairy consumption release, not the variety table.
+- `FACTS` in `build.js` holds the optional one-line fact shown in a cheese's popup. Only add one when it's checked; the beta-carotene (goat/sheep/buffalo), Comté season and Stilton facts were checked against published sources on 2026-12-12.
 - `pantone-tcx.json` — 2,800 Pantone TCX names, codes and screen hex values, extracted from the `pantone-tcx` npm package v2.2.4 (ISC License, © 2025 Pedro Duque).
 
 ## Later: hot-or-not voting (not built)

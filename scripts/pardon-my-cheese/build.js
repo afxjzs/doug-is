@@ -118,6 +118,69 @@ const AVG = {
   "white|processed": mix(WHITE_CHEDDAR, true),
 };
 
+// ---- per-cheese pounds: which USDA group each cheese is counted in --------
+const GROUP_OF = {
+  "Mozzarella": ["Mozzarella", "Burrata", "Stracciatella"],
+  "Cheddar": ["Cheddar", "Cheese curds"],
+  "Other American (Colby, Monterey Jack)": ["Colby", "Monterey Jack", "Colby Jack", "Pepper Jack", "Dry Jack"],
+  "Other Italian (parmesan, provolone, ricotta, romano)": ["Parmigiano-Reggiano", "Grana Padano", "Provolone", "Ricotta", "Asiago", "Fontina", "Taleggio", "Mascarpone", "Caciocavallo", "Scamorza", "Montasio", "Bel Paese", "Robiola"],
+  "Cream cheese & Neufchâtel": ["Cream cheese", "Neufchâtel"],
+  "Hispanic (queso fresco, cotija, Oaxaca)": ["Queso fresco", "Cotija", "Oaxaca", "Queso blanco", "Panela", "Queso Chihuahua"],
+  "Swiss": ["Swiss / Emmental"],
+  "Muenster": ["Muenster"],
+  "Blue": ["Gorgonzola", "Stilton", "Danish Blue", "Cambozola", "Shropshire Blue", "Cabrales"],
+  "Brick": ["Brick"],
+  "Processed cheese (American singles, etc.)": ["American"],
+};
+const LB = Object.fromEntries(USDA.concat(PROCESSED).map(r => [r.k, r.lb]));
+LB["Cottage cheese"] = 2.6; // USDA 2025 via IDFA release; not in the variety table
+const groupFor = c => {
+  if (c.n === "Cottage cheese") return "Cottage cheese";
+  for (const [g, names] of Object.entries(GROUP_OF)) if (names.includes(c.n)) return g;
+  if (!/cow/i.test(c.m)) return "Imported, not from cows (feta, goat, sheep)";
+  return "Other cow's-milk cheese";
+};
+for (const c of cheeses) {
+  const g = groupFor(c);
+  if (!(g in LB)) throw new Error(`no pounds for group ${g}`);
+  c.lb = { g, v: LB[g] };
+}
+const groupSize = {};
+for (const c of cheeses) groupSize[c.lb.g] = (groupSize[c.lb.g] || 0) + 1;
+for (const c of cheeses) c.lb.solo = groupSize[c.lb.g] === 1 || ["Mozzarella", "Cheddar", "Cream cheese"].includes(c.n);
+for (const names of Object.values(GROUP_OF)) for (const n of names) need(n); // typo guard
+
+// ---- fun facts (only where we have a solid one) ---------------------------
+const FACTS = {
+  "Cheddar": "Cheddar's orange comes from annatto, a dye made from achiote seeds. Without it, cheddar is close to white.",
+  "American": "James L. Kraft patented his process cheese in 1916. Slices came later.",
+  "Mozzarella": "The original is made from water buffalo milk near Naples. Most US mozzarella is cow's milk.",
+  "Mozzarella di bufala": "Buffalo milk is white because buffalo turn beta-carotene into vitamin A, leaving no yellow pigment in the milk.",
+  "Goat cheese (chèvre)": "Goats turn nearly all the beta-carotene they eat into vitamin A, so goat's milk and its cheese come out white. Point Max.",
+  "Feta": "Real feta is sheep's milk, often mixed with goat's. Neither has much beta-carotene, which is why feta is so white.",
+  "Comté": "Comté made from summer milk is more yellow than winter Comté, because cows on fresh grass eat more beta-carotene. Point Hank.",
+  "Swiss / Emmental": "The holes come from gas made by bacteria (Propionibacterium) while the cheese ages.",
+  "Parmigiano-Reggiano": "Wheels must age at least 12 months before they can carry the name.",
+  "Roquefort": "It has to ripen in the Combalou caves at Roquefort-sur-Soulzon in France.",
+  "Stilton": "Stilton may only be made in three English counties, and the village of Stilton isn't in any of them.",
+  "Mimolette": "Mimolette's orange comes from annatto. Cheese mites are left on the rind on purpose to help it age.",
+  "Red Leicester": "Red Leicester gets its orange from annatto.",
+  "Double Gloucester": "This is the cheese they chase down Cooper's Hill in the yearly Gloucestershire cheese-rolling race.",
+  "Shropshire Blue": "Despite the name, it was first made in Scotland. Its orange is annatto.",
+  "Brunost / Gjetost": "It's made from whey, boiled until the milk sugar turns to caramel. That's why it's brown.",
+  "Limburger": "Its smell comes from Brevibacterium linens, a cousin of the bacteria behind foot odor.",
+  "Gouda": "Named for the Dutch city of Gouda, where farmers brought it to market.",
+  "Edam": "The red wax coat is mostly for export. Inside, it's pale yellow.",
+  "Colby": "First made in 1885 in Colby, Wisconsin.",
+  "Monterey Jack": "Named for Monterey, California, and David Jacks, who sold it widely.",
+  "Halloumi": "It holds its shape on a grill or in a pan without melting.",
+  "Paneer": "Made by curdling hot milk with acid, no rennet, so it doesn't melt.",
+  "Cheese curds": "Fresh curds squeak against your teeth. They lose the squeak after a day or so.",
+  "Oaxaca": "It's stretched into long ropes and wound into a ball like yarn.",
+  "Cotija": "Named after the town of Cotija in Michoacán, Mexico.",
+};
+for (const n of Object.keys(FACTS)) need(n).fact = FACTS[n];
+
 const score = line => ({ yellow: cheeses.filter(c => c.y >= line).length, white: cheeses.filter(c => c.y < line).length });
 const DATA = { HANK, MAX, cheeses, AVG, hank: score(HANK), max: score(MAX), whiteCheddar: { hex: WHITE_CHEDDAR, y: yellowPct(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
 
@@ -132,4 +195,5 @@ console.log("white cheddar", DATA.whiteCheddar);
 const funny = cheeses.filter(c => /white|yellow|cream|ivory|milk|cheese|butter/i.test(c.pt.name)).map(c => `${c.n} -> ${c.pt.name}`);
 console.log("Pantone names worth noticing:", funny.join("; "));
 console.log("range of yellow %:", Math.min(...cheeses.map(c => c.y)), "to", Math.max(...cheeses.map(c => c.y)));
+console.log("pounds groups:", JSON.stringify(groupSize));
 console.log("worst Pantone match dE:", Math.max(...cheeses.map(c => c.pt.de)));

@@ -110,7 +110,7 @@ header b{color:var(--ink);font-weight:500}
 #count{color:var(--mute);font-size:14px}
 </style>
 <h2 style="margin-top:28px">All 111 cheeses</h2>
-<p style="color:var(--mute);margin:0;max-width:70ch">Right means more yellow, up means more popular. Each dot is painted that cheese's typical color. Hover or tap for its Pantone match.</p>
+<p style="color:var(--mute);margin:0;max-width:70ch">Right means more yellow, up means more popular. Each dot is painted that cheese's typical color. Tap one for its yellow %, Pantone, RGB and pounds eaten.</p>
 <div class="bar2">
 <input id="q" type="search" placeholder="Find a cheese (e.g. gouda, feta)" aria-label="Find a cheese">
 <button id="lbl" aria-pressed="true">Labels</button>
@@ -127,7 +127,11 @@ svg{display:block;width:100%;height:clamp(440px,70vh,740px);touch-action:manipul
 .dot.sel circle.c{stroke:var(--acc);stroke-width:3}
 .lab{fill:var(--ink);font-size:12px;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 .rl{font-size:13px;font-weight:500;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
-#tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;display:none;white-space:nowrap;z-index:2}
+#tip{position:absolute;pointer-events:none;background:#000e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;display:none;width:max-content;max-width:min(300px,calc(100% - 16px));z-index:2}
+#tip.pin{border-color:#fff4}
+#tip b.t{font-size:15px}
+#tip i.f{display:block;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-style:normal;color:var(--ink)}
+#tip .sw{width:11px;height:11px;margin-right:5px}
 #tip .m{color:var(--mute)}
 </style>
 <div class="chart">
@@ -167,12 +171,12 @@ th{cursor:pointer;color:var(--mute);font-weight:500}
 <h3>Where the colors come from</h3>
 <p>Each cheese's color is Claude's pick of its typical inside color, not the rind. Cheddar is shown as the orange-yellow kind most Americans buy; white cheddar exists, which is why the toggle above does. Pantone names are the nearest match among 2,800 Pantone TCX colors (CIEDE2000 color distance, using published screen values), so they're close approximations, not swatch-book readings.</p>
 <h3>Pounds eaten</h3>
-<p>The average cheese blends USDA's 2025 per-person figures for each cheese type (<a href="https://www.ers.usda.gov/data-products/dairy-data">ERS dairy data</a>). USDA reports types, not brands, so each type uses the average color of the cheeses it covers on this chart; "Other American" is Colby and the Jacks, for example. Processed cheese is listed by USDA separately, and it's made from natural cheese, so it's off by default to avoid counting the same cheese twice.</p>
+<p>The average cheese blends USDA's 2025 per-person figures for each cheese type (<a href="https://www.ers.usda.gov/data-products/dairy-data">ERS dairy data</a>). USDA reports types, not brands, so each type uses the average color of the cheeses it covers on this chart; "Other American" is Colby and the Jacks, for example. USDA counts most cheeses in groups, so tapping Gouda shows the pounds for its whole group and says so; Mozzarella, Cheddar, Swiss, Muenster, Brick and cream cheese have their own numbers, and cottage cheese (2.6 lb in 2025) comes from USDA's separate dairy report. Processed cheese is listed by USDA separately, and it's made from natural cheese, so it's off by default to avoid counting the same cheese twice.</p>
 <h3>Popularity</h3>
 <p><b>The up-down axis is an estimated 0–100 index, not a measured stat.</b> The top end is anchored to YouGov's 2021 US poll of 8,815 adults (favorite cheese: cheddar 19%, American 13%, mozzarella 9%, Swiss 8%) and USDA consumption. Below that it's Claude's estimate of how widely known and eaten each cheese is in the US and Western Europe.</p>
 <details>
 <summary>All cheeses as a table</summary>
-<div class="scroll"><table id="tbl"><thead><tr><th data-k="n">Cheese</th><th data-k="y">Yellow %</th><th data-k="pn">Pantone</th><th data-k="h">RGB</th><th data-k="hk">Hank</th><th data-k="mx">Max</th><th data-k="p">Popularity</th><th data-k="o">Origin</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="tbl"><thead><tr><th data-k="n">Cheese</th><th data-k="y">Yellow %</th><th data-k="pn">Pantone</th><th data-k="h">RGB</th><th data-k="hk">Hank</th><th data-k="mx">Max</th><th data-k="lb">Lb eaten</th><th data-k="p">Popularity</th><th data-k="o">Origin</th></tr></thead><tbody></tbody></table></div>
 </details>
 </section>
 
@@ -231,7 +235,8 @@ function draw(){
   // the two lines
   for(const [v,c,t,dash] of [[HANK,'var(--hank)',"Hank's line",''],[MAX,'var(--max)',"Max's line",'6 5']]){
     s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t-6}" y2="${H-m.b}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
-    s+=`<text class="rl" x="${x(v)+6}" y="${m.t+4}" fill="${c}">${t} · ${v}%</text>`;
+    const lowRow=small&&v===MAX,label=small?`${t.replace("'s line","")} ${v}%`:`${t} \u00b7 ${v}%`;
+    s+=`<text class="rl" x="${x(v)+6}" y="${lowRow?H-m.b-8:m.t+4}" fill="${c}">${label}</text>`;
   }
   const order=[...D].sort((a,b)=>a.p-b.p);
   for(const d of order){
@@ -261,33 +266,60 @@ function pick(i){
   sel=i;const d=D[i];
   $('sw').style.background=d.h;
   $('cn').textContent=d.n;
-  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Hank says",verdict(d.y,HANK)],["Max says",verdict(d.y,MAX)],["Origin",d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
+  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Eaten",d.lb.solo?lbs(d.lb.v)+'/person/yr':lbs(d.lb.v)+'/person/yr (whole \u201c'+d.lb.g+'\u201d group)'],["Hank says",verdict(d.y,HANK)],["Max says",verdict(d.y,MAX)],["Origin",d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
   $('cd').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
-  $('cx').textContent=d.note||'';
+  $('cx').textContent=[d.fact,d.note].filter(Boolean).join(' ');
   draw();
 }
-svg.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(+g.dataset.i)});
+const lbs=v=>(Math.round(v*10)/10)+' lb';
+const lbText=d=>d.lb.solo?`${lbs(d.lb.v)} per person a year`:`${lbs(d.lb.v)} per person a year for all \u201c${esc(d.lb.g)}\u201d (USDA doesn\u2019t count ${esc(d.n)} alone)`;
+const tipHTML=d=>`<b class="t">${esc(d.n)}</b><br><span class="sw" style="background:${d.h}"></span>${d.y}% yellow <span class="m">\u00b7 Hank:</span> ${verdict(d.y,HANK)} <span class="m">\u00b7 Max:</span> ${verdict(d.y,MAX)}<br><span class="m">Pantone</span> <span class="sw" style="background:${d.pt.hex}"></span>${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">\u00b7</span> ${d.h}<br><span class="m">Eaten:</span> ${lbText(d)}${d.fact?`<br><i class="f">${esc(d.fact)}</i>`:''}`;
+let pinned=null;
+function showTip(d,px,py){
+  const box=svg.parentElement.getBoundingClientRect();
+  tip.innerHTML=tipHTML(d);tip.style.display='block';
+  let lx=px+14,ly=py-tip.offsetHeight-12;
+  if(lx+tip.offsetWidth>box.width-8)lx=px-tip.offsetWidth-14;
+  if(lx<8)lx=Math.max(8,Math.min(box.width-tip.offsetWidth-8,px-tip.offsetWidth/2));
+  if(ly<8)ly=py+16;
+  tip.style.left=lx+'px';tip.style.top=ly+'px';
+}
+function dotPos(g){const c=g.querySelector('circle.c').getBoundingClientRect(),b=svg.parentElement.getBoundingClientRect();return [c.left+c.width/2-b.left,c.top+c.height/2-b.top]}
+// A tap picks the dot whose center is nearest the finger, not whichever
+// overlapping hit area happens to sit on top.
+function nearestDot(cx,cy,max){
+  let best=null,bd=max;
+  for(const g of svg.querySelectorAll('.dot:not(.dim)')){
+    const r=g.querySelector('circle.c').getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy);
+    if(d<bd){bd=d;best=g}
+  }
+  return best;
+}
+svg.addEventListener('click',e=>{
+  const g=nearestDot(e.clientX,e.clientY,22);
+  if(!g){pinned=null;tip.classList.remove('pin');tip.style.display='none';return}
+  const i=+g.dataset.i;pick(i);pinned=i;
+  const ng=svg.querySelector(`.dot[data-i="${i}"]`);const [px,py]=dotPos(ng);
+  showTip(D[i],px,py);tip.classList.add('pin');
+});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}});
 svg.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||pinned!==null)return;
   const g=e.target.closest('.dot');
   if(!g){tip.style.display='none';return}
-  const d=D[+g.dataset.i],box=svg.parentElement.getBoundingClientRect();
-  tip.innerHTML=`<b>${esc(d.n)}</b> · ${d.y}% yellow<br><span class="sw" style="width:10px;height:10px;background:${d.pt.hex}"></span> Pantone ${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">· Hank:</span> ${verdict(d.y,HANK)} <span class="m">· Max:</span> ${verdict(d.y,MAX)}`;
-  tip.style.display='block';
-  let lx=e.clientX-box.left+14,ly=e.clientY-box.top-70;
-  if(lx+tip.offsetWidth>box.width)lx=e.clientX-box.left-tip.offsetWidth-14;
-  tip.style.left=Math.max(4,lx)+'px';tip.style.top=Math.max(4,ly)+'px';
+  const [px,py]=dotPos(g);showTip(D[+g.dataset.i],px,py);
 });
-svg.addEventListener('pointerleave',()=>tip.style.display='none');
+svg.addEventListener('pointerleave',()=>{if(pinned===null)tip.style.display='none'});
+new ResizeObserver(()=>{pinned=null;tip.classList.remove('pin');tip.style.display='none'}).observe(svg.parentElement);
 q.addEventListener('input',()=>{query=q.value.trim().toLowerCase();draw()});
 lblBtn.addEventListener('click',()=>{showLabels=!showLabels;lblBtn.setAttribute('aria-pressed',showLabels);draw()});
 
 // table
-const val=(d,k)=>k==='pn'?d.pt.name:k==='hk'?verdict(d.y,HANK):k==='mx'?verdict(d.y,MAX):k==='h'?d.h:d[k];
+const val=(d,k)=>k==='lb'?d.lb.v:k==='pn'?d.pt.name:k==='hk'?verdict(d.y,HANK):k==='mx'?verdict(d.y,MAX):k==='h'?d.h:d[k];
 let sk='y',dir=-1;
 function table(){
   const rows=[...D].sort((a,b)=>{const A=val(a,sk),B=val(b,sk);return (typeof A==='number'?A-B:String(A).localeCompare(B))*dir});
-  document.querySelector('#tbl tbody').innerHTML=rows.map(d=>`<tr><td><span class="sw" style="width:14px;height:14px;background:${d.h};margin-right:8px"></span>${esc(d.n)}</td><td>${d.y}%</td><td>${esc(d.pt.name)} ${esc(d.pt.code)}</td><td>${rgbs(d.rgb)}</td><td>${verdict(d.y,HANK)}</td><td>${verdict(d.y,MAX)}</td><td>${d.p}</td><td>${esc(d.o)}</td></tr>`).join('');
+  document.querySelector('#tbl tbody').innerHTML=rows.map(d=>`<tr><td><span class="sw" style="width:14px;height:14px;background:${d.h};margin-right:8px"></span>${esc(d.n)}</td><td>${d.y}%</td><td>${esc(d.pt.name)} ${esc(d.pt.code)}</td><td>${rgbs(d.rgb)}</td><td>${verdict(d.y,HANK)}</td><td>${verdict(d.y,MAX)}</td><td>${lbs(d.lb.v)}${d.lb.solo?'':' (group)'}</td><td>${d.p}</td><td>${esc(d.o)}</td></tr>`).join('');
 }
 document.querySelector('#tbl thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;dir=sk===k?-dir:(['n','o','pn','hk','mx','h'].includes(k)?1:-1);sk=k;table()});
 
