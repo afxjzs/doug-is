@@ -67,10 +67,10 @@ function nearestPantone(L) {
 // Sanity check the axis: the two endpoints must land on 0 and 100.
 if (yellowPct(WHITE) !== 0 || yellowPct(YELLOW) !== 100) throw new Error("yellow % axis endpoints wrong");
 
-// Who is on which side. Swap names here if the sides turn out different.
+// Team names, plus the easter-egg name that shows when you hover or tap one.
 const TEAMS = {
-  yellow: { name: "Team Yellow", who: "Hank & Big Cat" },
-  white: { name: "Team White", who: "PFT & Max" },
+  yellow: { name: "Team Yellow", egg: "Team Glenn Tape Watch" },
+  white: { name: "Team White", egg: "Team Mark Wahlberg" },
 };
 // Team White's line: yellow only if closer to pure yellow than to pure white.
 const WLINE = 50;
@@ -170,14 +170,14 @@ for (const names of Object.values(GROUP_OF)) for (const n of names) need(n); // 
 
 // ---- fun facts (only where we have a solid one) ---------------------------
 const FACTS = {
-  "Pepper Jack": "The cheese that started it: Hank's pick in the Pardon My Take Mount Rushmore of Yellow Things draft. CIE whiteness: -6.6. White needs over 40.",
+  "Pepper Jack": "The cheese that started it, picked as a yellow thing in the Pardon My Take Mount Rushmore of Yellow Things draft. CIE whiteness: -6.6. White needs over 40.",
   "Cheddar": "Cheddar's orange comes from annatto, a dye made from achiote seeds. Without it, cheddar is close to white.",
   "American": "James L. Kraft patented his process cheese in 1916. Slices came later.",
   "Mozzarella": "The original is made from water buffalo milk near Naples. Most US mozzarella is cow's milk.",
   "Mozzarella di bufala": "Buffalo milk is white because buffalo turn beta-carotene into vitamin A, leaving no yellow pigment in the milk.",
-  "Goat cheese (chèvre)": "Goats turn nearly all the beta-carotene they eat into vitamin A, so goat's milk and its cheese come out white. Point Max.",
+  "Goat cheese (chèvre)": "Goats turn nearly all the beta-carotene they eat into vitamin A, so goat's milk and its cheese come out white. Point Team White.",
   "Feta": "Real feta is sheep's milk, often mixed with goat's. Neither has much beta-carotene, which is why feta is so white.",
-  "Comté": "Comté made from summer milk is more yellow than winter Comté, because cows on fresh grass eat more beta-carotene. Point Hank.",
+  "Comté": "Comté made from summer milk is more yellow than winter Comté, because cows on fresh grass eat more beta-carotene. Point Team Yellow.",
   "Swiss / Emmental": "The holes come from gas made by bacteria (Propionibacterium) while the cheese ages.",
   "Parmigiano-Reggiano": "Wheels must age at least 12 months before they can carry the name.",
   "Roquefort": "It has to ripen in the Combalou caves at Roquefort-sur-Soulzon in France.",
