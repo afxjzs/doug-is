@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#191612;--panel:#231f1a;--ink:#f3ede2;--mute:#a99f90;--line:#3a332b;--hank:#f4b942;--max:#f7f4ec;--acc:#d7263d}
+:root{color-scheme:dark;--bg:#191612;--panel:#231f1a;--ink:#f3ede2;--mute:#a99f90;--line:#3a332b;--ty:#f4b942;--tw:#f7f4ec;--acc:#d7263d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;margin:0 0 8px}
@@ -27,17 +27,17 @@ button,input{font:inherit;color:inherit}
 <style>
 header p{color:var(--mute);margin:0;max-width:68ch;font-size:17px}
 header b{color:var(--ink);font-weight:500}
-.hank{color:var(--hank)}.max{color:var(--max)}
+.ty{color:var(--ty)}.tw{color:var(--tw)}
 </style>
 <header>
 <h1>Pardon My Cheese</h1>
-<p>Is cheese yellow or white? <b class="hank">Hank</b> says yellow. <b class="max">Max</b> says white. Below, 111 cheeses are measured by how much yellow is in their color, so you can settle it with evidence. Or keep arguing with better ammo.</p>
+<p>Is cheese yellow or white? <b class="ty" id="hy1"></b> says yellow. <b class="tw" id="hw1"></b> says white. It started with Pepper Jack in the Pardon My Take "Mount Rushmore of Yellow Things" draft. Below, 111 cheeses are measured by the color science, so you can settle it with evidence. Or keep arguing with better ammo.</p>
 </header>
 
 <style>
 .score{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:20px 0}
 .tile{background:var(--panel);border-radius:14px;padding:16px;border-top:4px solid var(--line)}
-.tile.h{border-top-color:var(--hank)}.tile.m{border-top-color:var(--max)}
+.tile.h{border-top-color:var(--ty)}.tile.m{border-top-color:var(--tw)}
 .tile .rule{color:var(--mute);font-size:14px;margin:0 0 10px}
 .tally{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
 .tally b{font-size:44px;line-height:1;font-weight:800;color:var(--ink)}
@@ -45,16 +45,16 @@ header b{color:var(--ink);font-weight:500}
 </style>
 <section class="score" aria-label="Scoreboard">
 <div class="tile h">
-<h2>Hank's rule</h2>
-<p class="rule">If you can see a yellow tint, it's yellow. Line at <b id="hl"></b> yellow.</p>
-<div class="tally"><b id="hy"></b> yellow <b id="hw"></b> white</div>
-<p class="win hank" id="hwin"></p>
+<h2 id="tyn"></h2>
+<p class="rule">If it fails the CIE whiteness test, it isn't white. That's the color-science standard for what counts as white (CIE 15). On this chart it lands at <b id="yl"></b> yellow.</p>
+<div class="tally"><b id="ty1"></b> yellow <b id="ty2"></b> white</div>
+<p class="win ty" id="ywin"></p>
 </div>
 <div class="tile m">
-<h2>Max's rule</h2>
-<p class="rule">Yellow only if it's closer to pure yellow than to pure white. Line at <b id="ml"></b>.</p>
-<div class="tally"><b id="mw"></b> white <b id="my"></b> yellow</div>
-<p class="win max" id="mwin"></p>
+<h2 id="twn"></h2>
+<p class="rule">Yellow only if it's closer to pure yellow than to pure white. That's the halfway mark, <b id="wl"></b>.</p>
+<div class="tally"><b id="tw1"></b> white <b id="tw2"></b> yellow</div>
+<p class="win tw" id="wwin"></p>
 </div>
 </section>
 
@@ -135,7 +135,7 @@ svg{display:block;width:100%;height:clamp(440px,70vh,740px);touch-action:manipul
 #tip .m{color:var(--mute)}
 </style>
 <div class="chart">
-<svg id="svg" role="img" aria-label="Scatter chart of cheese yellow percentage versus popularity, with Hank's and Max's dividing lines"></svg>
+<svg id="svg" role="img" aria-label="Scatter chart of cheese yellow percentage versus popularity, with each team's dividing line"></svg>
 <div id="tip"></div>
 </div>
 
@@ -167,7 +167,7 @@ th{cursor:pointer;color:var(--mute);font-weight:500}
 </style>
 <section class="notes">
 <h3>How "yellow %" works</h3>
-<p>Picture a straight line from pure white (#FFFFFF) to pure yellow (#FFFF00), measured in CIELAB, a color space built to match how eyes see differences. A cheese's yellow % is how far along that line its color sits. 0% is paper white, 100% is a highlighter. <b>Max's line is 50%</b>: past it, a color is closer to pure yellow than to pure white. <b>Hank's line is 20%</b>: one-fifth of the way to yellow, where the tint is plain to see next to white.</p>
+<p>Picture a straight line from pure white (#FFFFFF) to pure yellow (#FFFF00), measured in CIELAB, a color space built to match how eyes see differences. A cheese's yellow % is how far along that line its color sits. 0% is paper white, 100% is a highlighter. <b>Team White's line is 50%</b>: past it, a color is closer to pure yellow than to pure white. <b>Team Yellow's line comes from CIE</b>, the international body that sets color-measuring standards. Its whiteness formula (CIE 15) only counts a color as white if its whiteness score W is over 40, with a small tint allowance. Every cheese at or under <span id="nwm"></span> yellow passes, every cheese from <span id="nnm"></span> up fails, so the line sits between them. Team White's comeback: CIE says "not white," which isn't quite the same as "yellow." CIE built the test for paper and fabric measured with lab instruments; here it's run on screen colors, so treat it as close, not certified.</p>
 <h3>Where the colors come from</h3>
 <p>Each cheese's color is Claude's pick of its typical inside color, not the rind. Cheddar is shown as the orange-yellow kind most Americans buy; white cheddar exists, which is why the toggle above does. Pantone names are the nearest match among 2,800 Pantone TCX colors (CIEDE2000 color distance, using published screen values), so they're close approximations, not swatch-book readings.</p>
 <h3>Pounds eaten</h3>
@@ -176,7 +176,7 @@ th{cursor:pointer;color:var(--mute);font-weight:500}
 <p><b>The up-down axis is an estimated 0–100 index, not a measured stat.</b> The top end is anchored to YouGov's 2021 US poll of 8,815 adults (favorite cheese: cheddar 19%, American 13%, mozzarella 9%, Swiss 8%) and USDA consumption. Below that it's Claude's estimate of how widely known and eaten each cheese is in the US and Western Europe.</p>
 <details>
 <summary>All cheeses as a table</summary>
-<div class="scroll"><table id="tbl"><thead><tr><th data-k="n">Cheese</th><th data-k="y">Yellow %</th><th data-k="pn">Pantone</th><th data-k="h">RGB</th><th data-k="hk">Hank</th><th data-k="mx">Max</th><th data-k="lb">Lb eaten</th><th data-k="p">Popularity</th><th data-k="o">Origin</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="tbl"><thead><tr><th data-k="n">Cheese</th><th data-k="y">Yellow %</th><th data-k="pn">Pantone</th><th data-k="h">RGB</th><th data-k="hk">Team Yellow</th><th data-k="mx">Team White</th><th data-k="lb">Lb eaten</th><th data-k="p">Popularity</th><th data-k="o">Origin</th></tr></thead><tbody></tbody></table></div>
 </details>
 </section>
 
@@ -185,7 +185,9 @@ th{cursor:pointer;color:var(--mute);font-weight:500}
 <script>
 {
 const DATA=/*DATA*/null;
-const {HANK,MAX,cheeses:D,AVG}=DATA;
+const {TEAMS,YLINE,WLINE,cheeses:D,AVG}=DATA;
+const vY=d=>d.cie.white?'White':'Yellow',vW=d=>d.y>=WLINE?'Yellow':'White';
+const TY=TEAMS.yellow.name,TW=TEAMS.white.name;
 D.forEach((d,i)=>d.i=i);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -193,11 +195,14 @@ const verdict=(y,line)=>y>=line?'Yellow':'White';
 const rgbs=a=>a.join(', ');
 
 // scoreboard
-$('hl').textContent=HANK+'%';$('ml').textContent=MAX+'%';
-$('hy').textContent=DATA.hank.yellow;$('hw').textContent=DATA.hank.white;
-$('mw').textContent=DATA.max.white;$('my').textContent=DATA.max.yellow;
-$('hwin').textContent=DATA.hank.yellow>DATA.hank.white?'Yellow wins. Point Hank.':'White wins, even by Hank’s own rule.';
-$('mwin').textContent=DATA.max.white>DATA.max.yellow?'White wins. Point Max.':'Yellow wins, even by Max’s own rule.';
+$('hy1').textContent=`${TY} (${TEAMS.yellow.who})`;$('hw1').textContent=`${TW} (${TEAMS.white.who})`;
+$('tyn').textContent=`${TY}: ${TEAMS.yellow.who}`;$('twn').textContent=`${TW}: ${TEAMS.white.who}`;
+$('yl').textContent=YLINE+'%';$('wl').textContent=WLINE+'%';
+$('nwm').textContent=DATA.cieSplit.whiteMax+'%';$('nnm').textContent=DATA.cieSplit.notWhiteMin+'%';
+$('ty1').textContent=DATA.teamYellow.yellow;$('ty2').textContent=DATA.teamYellow.white;
+$('tw1').textContent=DATA.teamWhite.white;$('tw2').textContent=DATA.teamWhite.yellow;
+$('ywin').textContent=DATA.teamYellow.yellow>DATA.teamYellow.white?`Yellow wins. Point ${TY}.`:`White wins, even by ${TY}\u2019s own rule.`;
+$('wwin').textContent=DATA.teamWhite.white>DATA.teamWhite.yellow?`White wins. Point ${TW}.`:`Yellow wins, even by ${TW}\u2019s own rule.`;
 
 // average cheese
 let ched='yellow',proc='natural';
@@ -207,7 +212,7 @@ function avg(){
   $('apn').textContent=a.pt.name;
   $('apc').textContent='Pantone '+a.pt.code+' TCX (nearest match)';
   $('ay').textContent=a.y+'%';$('argb').textContent=rgbs(a.rgb);$('ahex').textContent=a.hex;
-  $('averd').innerHTML=`By Hank's line: <b class="hank">${verdict(a.y,HANK)}</b> · By Max's line: <b class="max">${verdict(a.y,MAX)}</b>`;
+  $('averd').innerHTML=`${TY} says: <b class="ty">${a.cie.white?'White':'Yellow'}</b> \u00b7 ${TW} says: <b class="tw">${vW(a)}</b>`;
   const mx=Math.max(...a.rows.map(r=>r.lb));
   $('arows').innerHTML=a.rows.map(r=>`<div class="row"><span>${esc(r.k)}</span><div class="bar" style="width:${Math.max(2,r.lb/mx*100)}%;background:${r.hex}" title="${r.lb} lb"></div><em>${r.y}%</em></div>`).join('');
   $('atot').textContent=a.tot;
@@ -233,9 +238,9 @@ function draw(){
   s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Yellow % (0 = pure white, 100 = pure yellow)</text>`;
   s+=`<text transform="translate(12 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">Popularity (est.) →</text></g>`;
   // the two lines
-  for(const [v,c,t,dash] of [[HANK,'var(--hank)',"Hank's line",''],[MAX,'var(--max)',"Max's line",'6 5']]){
+  for(const [v,c,t,dash] of [[YLINE,'var(--ty)',TY,''],[WLINE,'var(--tw)',TW,'6 5']]){
     s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t-6}" y2="${H-m.b}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
-    const lowRow=small&&v===MAX,label=small?`${t.replace("'s line","")} ${v}%`:`${t} \u00b7 ${v}%`;
+    const lowRow=small&&v===WLINE,label=small?`${t.replace("Team ","")} ${v}%`:`${t} line \u00b7 ${v}%`;
     s+=`<text class="rl" x="${x(v)+6}" y="${lowRow?H-m.b-8:m.t+4}" fill="${c}">${label}</text>`;
   }
   const order=[...D].sort((a,b)=>a.p-b.p);
@@ -244,7 +249,7 @@ function draw(){
     s+=`<g class="dot${hit?'':' dim'}${sel===d.i?' sel':''}" data-i="${d.i}" tabindex="0" role="button" aria-label="${esc(d.n)}, ${d.y}% yellow"><circle cx="${x(d.y)}" cy="${y(d.p)}" r="${r+7}" fill="transparent"/><circle class="c" cx="${x(d.y)}" cy="${y(d.p)}" r="${r}" fill="${d.h}" stroke="#191612" stroke-width="2"/></g>`;
   }
   if(showLabels||query){
-    const boxes=[{x:x(HANK),y:m.t-10,w:110,h:18},{x:x(MAX),y:m.t-10,w:110,h:18}];
+    const boxes=[{x:x(YLINE),y:m.t-10,w:150,h:18},{x:x(WLINE),y:m.t-10,w:150,h:18}];
     const cand=query?D.filter(d=>d.n.toLowerCase().includes(query)):[...D].sort((a,b)=>b.p-a.p).slice(0,small?12:26);
     if(sel!==null&&!cand.includes(D[sel]))cand.unshift(D[sel]);
     for(const d of cand){
@@ -266,14 +271,14 @@ function pick(i){
   sel=i;const d=D[i];
   $('sw').style.background=d.h;
   $('cn').textContent=d.n;
-  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Eaten",d.lb.solo?lbs(d.lb.v)+'/person/yr':lbs(d.lb.v)+'/person/yr (whole \u201c'+d.lb.g+'\u201d group)'],["Hank says",verdict(d.y,HANK)],["Max says",verdict(d.y,MAX)],["Origin",d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
+  const rows=[["Yellow",d.y+'%'],["Pantone",`${d.pt.name} ${d.pt.code}`],["RGB",rgbs(d.rgb)],["Hex",d.h],["Eaten",d.lb.solo?lbs(d.lb.v)+'/person/yr':lbs(d.lb.v)+'/person/yr (whole \u201c'+d.lb.g+'\u201d group)'],[TY+" says",vY(d)],[TW+" says",vW(d)],["CIE whiteness",d.cie.W+(d.cie.white?" (passes)":" (fails, needs over 40)")],["Origin",d.o],["Milk",d.m],["Popularity",d.p+' / 100 (est.)']];
   $('cd').innerHTML=rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('cx').textContent=[d.fact,d.note].filter(Boolean).join(' ');
   draw();
 }
 const lbs=v=>(Math.round(v*10)/10)+' lb';
 const lbText=d=>d.lb.solo?`${lbs(d.lb.v)} per person a year`:`${lbs(d.lb.v)} per person a year for all \u201c${esc(d.lb.g)}\u201d (USDA doesn\u2019t count ${esc(d.n)} alone)`;
-const tipHTML=d=>`<b class="t">${esc(d.n)}</b><br><span class="sw" style="background:${d.h}"></span>${d.y}% yellow <span class="m">\u00b7 Hank:</span> ${verdict(d.y,HANK)} <span class="m">\u00b7 Max:</span> ${verdict(d.y,MAX)}<br><span class="m">Pantone</span> <span class="sw" style="background:${d.pt.hex}"></span>${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">\u00b7</span> ${d.h}<br><span class="m">Eaten:</span> ${lbText(d)}${d.fact?`<br><i class="f">${esc(d.fact)}</i>`:''}`;
+const tipHTML=d=>`<b class="t">${esc(d.n)}</b><br><span class="sw" style="background:${d.h}"></span>${d.y}% yellow <br><span class="m">${TY}:</span> ${vY(d)} <span class="m">\u00b7 ${TW}:</span> ${vW(d)}<br><span class="m">Pantone</span> <span class="sw" style="background:${d.pt.hex}"></span>${esc(d.pt.name)} <span class="m">${esc(d.pt.code)}</span><br><span class="m">RGB</span> ${rgbs(d.rgb)} <span class="m">\u00b7</span> ${d.h}<br><span class="m">Eaten:</span> ${lbText(d)}${d.fact?`<br><i class="f">${esc(d.fact)}</i>`:''}`;
 let pinned=null;
 function showTip(d,px,py){
   const box=svg.parentElement.getBoundingClientRect();
@@ -315,11 +320,11 @@ q.addEventListener('input',()=>{query=q.value.trim().toLowerCase();draw()});
 lblBtn.addEventListener('click',()=>{showLabels=!showLabels;lblBtn.setAttribute('aria-pressed',showLabels);draw()});
 
 // table
-const val=(d,k)=>k==='lb'?d.lb.v:k==='pn'?d.pt.name:k==='hk'?verdict(d.y,HANK):k==='mx'?verdict(d.y,MAX):k==='h'?d.h:d[k];
+const val=(d,k)=>k==='lb'?d.lb.v:k==='pn'?d.pt.name:k==='hk'?vY(d):k==='mx'?vW(d):k==='h'?d.h:d[k];
 let sk='y',dir=-1;
 function table(){
   const rows=[...D].sort((a,b)=>{const A=val(a,sk),B=val(b,sk);return (typeof A==='number'?A-B:String(A).localeCompare(B))*dir});
-  document.querySelector('#tbl tbody').innerHTML=rows.map(d=>`<tr><td><span class="sw" style="width:14px;height:14px;background:${d.h};margin-right:8px"></span>${esc(d.n)}</td><td>${d.y}%</td><td>${esc(d.pt.name)} ${esc(d.pt.code)}</td><td>${rgbs(d.rgb)}</td><td>${verdict(d.y,HANK)}</td><td>${verdict(d.y,MAX)}</td><td>${lbs(d.lb.v)}${d.lb.solo?'':' (group)'}</td><td>${d.p}</td><td>${esc(d.o)}</td></tr>`).join('');
+  document.querySelector('#tbl tbody').innerHTML=rows.map(d=>`<tr><td><span class="sw" style="width:14px;height:14px;background:${d.h};margin-right:8px"></span>${esc(d.n)}</td><td>${d.y}%</td><td>${esc(d.pt.name)} ${esc(d.pt.code)}</td><td>${rgbs(d.rgb)}</td><td>${vY(d)}</td><td>${vW(d)}</td><td>${lbs(d.lb.v)}${d.lb.solo?'':' (group)'}</td><td>${d.p}</td><td>${esc(d.o)}</td></tr>`).join('');
 }
 document.querySelector('#tbl thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;dir=sk===k?-dir:(['n','o','pn','hk','mx','h'].includes(k)?1:-1);sk=k;table()});
 

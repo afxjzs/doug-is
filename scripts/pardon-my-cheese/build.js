@@ -67,7 +67,25 @@ function nearestPantone(L) {
 // Sanity check the axis: the two endpoints must land on 0 and 100.
 if (yellowPct(WHITE) !== 0 || yellowPct(YELLOW) !== 100) throw new Error("yellow % axis endpoints wrong");
 
-const HANK = 20, MAX = 50;
+// Who is on which side. Swap names here if the sides turn out different.
+const TEAMS = {
+  yellow: { name: "Team Yellow", who: "Hank & Big Cat" },
+  white: { name: "Team White", who: "PFT & Max" },
+};
+// Team White's line: yellow only if closer to pure yellow than to pure white.
+const WLINE = 50;
+
+// Team Yellow's test: CIE whiteness (CIE 15, 1986/2004), D65 / 2-degree.
+// A color counts as "a white" only if 40 < W < 5Y - 280 and -4 < Tw < 2.
+// Anything outside those limits is not white.
+function cieWhite(hex) {
+  const [r, g, b] = rgb(hex).map(lin);
+  const X = 0.4124 * r + 0.3576 * g + 0.1805 * b, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = 0.0193 * r + 0.1192 * g + 0.9505 * b;
+  const x = X / (X + Y + Z), y = Y / (X + Y + Z), xn = 0.3127, yn = 0.3290, Yp = Y * 100;
+  const W = Yp + 800 * (xn - x) + 1700 * (yn - y), T = 1000 * (xn - x) - 650 * (yn - y);
+  return { W: Math.round(W * 10) / 10, T: Math.round(T * 10) / 10, white: W > 40 && W < 5 * Yp - 280 && T > -4 && T < 2 };
+}
+if (!cieWhite("#FFFFFF").white || cieWhite("#FFFF00").white) throw new Error("CIE whiteness sanity check failed");
 const cheeses = RAW.map(([n, o, mk, h, p, note]) => {
   const L = lab(h);
   return { n, o, m: mk, h, p, note, rgb: rgb(h), y: yellowPct(L), pt: nearestPantone(L) };
@@ -105,10 +123,10 @@ function mix(cheddarHex, withProcessed) {
   const tot = rows.reduce((s, r) => s + r.lb, 0);
   const L = [0, 1, 2].map(i => rows.reduce((s, r) => s + r.L[i] * r.lb, 0) / tot);
   const hex = labToHex(L);
-  const yellowLb = rows.filter(r => r.y >= MAX).reduce((s, r) => s + r.lb, 0);
-  const hankLb = rows.filter(r => r.y >= HANK).reduce((s, r) => s + r.lb, 0);
+  const yellowLb = rows.filter(r => r.y >= WLINE).reduce((s, r) => s + r.lb, 0);
+  const ylb = rows.filter(r => !cieWhite(r.hex).white).reduce((s, r) => s + r.lb, 0);
   return { hex, rgb: rgb(hex), y: yellowPct(lab(hex)), pt: nearestPantone(lab(hex)), tot: Math.round(tot * 100) / 100,
-    maxYellowShare: Math.round(yellowLb / tot * 1000) / 10, hankYellowShare: Math.round(hankLb / tot * 1000) / 10,
+    teamWhiteYellowShare: Math.round(yellowLb / tot * 1000) / 10, cie: cieWhite(hex), teamYellowShare: Math.round(ylb / tot * 1000) / 10,
     rows: rows.map(({ k, lb, hex, y }) => ({ k, lb, hex, y })) };
 }
 const AVG = {
@@ -152,6 +170,7 @@ for (const names of Object.values(GROUP_OF)) for (const n of names) need(n); // 
 
 // ---- fun facts (only where we have a solid one) ---------------------------
 const FACTS = {
+  "Pepper Jack": "The cheese that started it: Hank's pick in the Pardon My Take Mount Rushmore of Yellow Things draft. CIE whiteness: -6.6. White needs over 40.",
   "Cheddar": "Cheddar's orange comes from annatto, a dye made from achiote seeds. Without it, cheddar is close to white.",
   "American": "James L. Kraft patented his process cheese in 1916. Slices came later.",
   "Mozzarella": "The original is made from water buffalo milk near Naples. Most US mozzarella is cow's milk.",
@@ -181,16 +200,25 @@ const FACTS = {
 };
 for (const n of Object.keys(FACTS)) need(n).fact = FACTS[n];
 
+for (const c of cheeses) c.cie = cieWhite(c.h);
+// Where CIE's limit lands on the yellow % axis. Only drawn as a line if it
+// splits the cheeses cleanly; otherwise stop and look.
+const whiteMax = Math.max(...cheeses.filter(c => c.cie.white).map(c => c.y));
+const notWhiteMin = Math.min(...cheeses.filter(c => !c.cie.white).map(c => c.y));
+if (!(whiteMax < notWhiteMin)) throw new Error(`CIE white/not-white overlap on the yellow % axis: ${whiteMax} vs ${notWhiteMin}`);
+const YLINE = Math.round((whiteMax + notWhiteMin) / 2 * 10) / 10;
+
 const score = line => ({ yellow: cheeses.filter(c => c.y >= line).length, white: cheeses.filter(c => c.y < line).length });
-const DATA = { HANK, MAX, cheeses, AVG, hank: score(HANK), max: score(MAX), whiteCheddar: { hex: WHITE_CHEDDAR, y: yellowPct(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
+const yellowScore = { yellow: cheeses.filter(c => !c.cie.white).length, white: cheeses.filter(c => c.cie.white).length };
+const DATA = { TEAMS, YLINE, WLINE, cieSplit: { whiteMax, notWhiteMin }, cheeses, AVG, teamYellow: yellowScore, teamWhite: score(WLINE), whiteCheddar: { hex: WHITE_CHEDDAR, y: yellowPct(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
 
 const tpl = fs.readFileSync(path.join(DIR, "template.html"), "utf8");
 if (!tpl.includes("/*DATA*/null")) throw new Error("template placeholder missing");
 fs.writeFileSync(OUT, tpl.replace("/*DATA*/null", JSON.stringify(DATA)));
 
 // Report for the human.
-console.log("Hank (>=20%):", DATA.hank, " Max (>=50%):", DATA.max);
-for (const [k, v] of Object.entries(AVG)) console.log(k.padEnd(18), v.hex, v.y + "%", `${v.pt.name} ${v.pt.code} (dE ${v.pt.de})`, `tot ${v.tot} lb`, `max-yellow-lb ${v.maxYellowShare}%`, `hank-yellow-lb ${v.hankYellowShare}%`);
+console.log(`Team Yellow (CIE, line ${YLINE}%):`, DATA.teamYellow, ` Team White (>=${WLINE}%):`, DATA.teamWhite, "split", DATA.cieSplit);
+for (const [k, v] of Object.entries(AVG)) console.log(k.padEnd(18), v.hex, v.y + "%", `${v.pt.name} ${v.pt.code} (dE ${v.pt.de})`, `tot ${v.tot} lb`, `CIE W ${v.cie.W} white=${v.cie.white}`);
 console.log("white cheddar", DATA.whiteCheddar);
 const funny = cheeses.filter(c => /white|yellow|cream|ivory|milk|cheese|butter/i.test(c.pt.name)).map(c => `${c.n} -> ${c.pt.name}`);
 console.log("Pantone names worth noticing:", funny.join("; "));
