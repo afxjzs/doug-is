@@ -48,15 +48,15 @@ function de2000(l1, l2) {
   return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
 }
 
-// Yellow % = how far a color sits along the straight line from pure white
-// (#FFFFFF) to pure yellow (#FFFF00) in CIELAB. 50% is exactly the point that
-// is equally close to both, so "closer to yellow than white" == over 50%.
+// Non-white score = how far a color sits from pure white (#FFFFFF) in
+// CIELAB, scaled so pure yellow (#FFFF00) is 100. It counts every way a
+// color can leave white: yellow, orange, and dark (Brunost is brown, so it
+// lands far right). Team White's line is 50: at least half as far from white
+// as pure yellow is.
 const WHITE = lab("#FFFFFF"), YELLOW = lab("#FFFF00");
-const axis = YELLOW.map((v, i) => v - WHITE[i]), axis2 = axis.reduce((s, v) => s + v * v, 0);
-function yellowPct(L) {
-  const t = L.reduce((s, v, i) => s + (v - WHITE[i]) * axis[i], 0) / axis2;
-  return Math.round(Math.max(0, Math.min(1, t)) * 1000) / 10;
-}
+const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+const REF = dist(WHITE, YELLOW);
+function nonWhite(L) { return Math.round(dist(L, WHITE) / REF * 1000) / 10; }
 const PLAB = PANTONE.map(p => ({ ...p, L: lab(p.h) }));
 function nearestPantone(L) {
   let best = null, bd = Infinity;
@@ -65,14 +65,14 @@ function nearestPantone(L) {
 }
 
 // Sanity check the axis: the two endpoints must land on 0 and 100.
-if (yellowPct(WHITE) !== 0 || yellowPct(YELLOW) !== 100) throw new Error("yellow % axis endpoints wrong");
+if (nonWhite(WHITE) !== 0 || nonWhite(YELLOW) !== 100) throw new Error("non-white axis endpoints wrong");
 
 // Team names, plus the easter-egg name that shows when you hover or tap one.
 const TEAMS = {
   yellow: { name: "Team Yellow", egg: "Team Glenn Tape Watch" },
   white: { name: "Team White", egg: "Team Mark Wahlberg" },
 };
-// Team White's line: yellow only if closer to pure yellow than to pure white.
+// Team White's line: not white only if at least half as far from white as pure yellow.
 const WLINE = 50;
 
 // Team Yellow's test: CIE whiteness (CIE 15, 1986/2004), D65 / 2-degree.
@@ -88,7 +88,7 @@ function cieWhite(hex) {
 if (!cieWhite("#FFFFFF").white || cieWhite("#FFFF00").white) throw new Error("CIE whiteness sanity check failed");
 const cheeses = RAW.map(([n, o, mk, h, p, note]) => {
   const L = lab(h);
-  return { n, o, m: mk, h, p, note, rgb: rgb(h), y: yellowPct(L), pt: nearestPantone(L) };
+  return { n, o, m: mk, h, p, note, rgb: rgb(h), y: nonWhite(L), pt: nearestPantone(L) };
 });
 const byName = Object.fromEntries(cheeses.map(c => [c.n, c]));
 const need = n => { if (!byName[n]) throw new Error(`missing cheese ${n}`); return byName[n]; };
@@ -118,14 +118,14 @@ const PROCESSED = [
 function mix(cheddarHex, withProcessed) {
   const rows = (withProcessed ? USDA.concat(PROCESSED) : USDA).map(r => {
     const L = r.cheddar ? lab(cheddarHex) : avgLab(r.stand);
-    return { k: r.k, lb: r.lb, L, hex: labToHex(L), y: yellowPct(L) };
+    return { k: r.k, lb: r.lb, L, hex: labToHex(L), y: nonWhite(L) };
   });
   const tot = rows.reduce((s, r) => s + r.lb, 0);
   const L = [0, 1, 2].map(i => rows.reduce((s, r) => s + r.L[i] * r.lb, 0) / tot);
   const hex = labToHex(L);
   const yellowLb = rows.filter(r => r.y >= WLINE).reduce((s, r) => s + r.lb, 0);
   const ylb = rows.filter(r => !cieWhite(r.hex).white).reduce((s, r) => s + r.lb, 0);
-  return { hex, rgb: rgb(hex), y: yellowPct(lab(hex)), pt: nearestPantone(lab(hex)), tot: Math.round(tot * 100) / 100,
+  return { hex, rgb: rgb(hex), y: nonWhite(lab(hex)), pt: nearestPantone(lab(hex)), tot: Math.round(tot * 100) / 100,
     teamWhiteYellowShare: Math.round(yellowLb / tot * 1000) / 10, cie: cieWhite(hex), teamYellowShare: Math.round(ylb / tot * 1000) / 10,
     rows: rows.map(({ k, lb, hex, y }) => ({ k, lb, hex, y })) };
 }
@@ -201,11 +201,11 @@ const FACTS = {
 for (const n of Object.keys(FACTS)) need(n).fact = FACTS[n];
 
 for (const c of cheeses) c.cie = cieWhite(c.h);
-// Where CIE's limit lands on the yellow % axis. Only drawn as a line if it
+// Where CIE's limit lands on the non-white axis. Only drawn as a line if it
 // splits the cheeses cleanly; otherwise stop and look.
 const whiteMax = Math.max(...cheeses.filter(c => c.cie.white).map(c => c.y));
 const notWhiteMin = Math.min(...cheeses.filter(c => !c.cie.white).map(c => c.y));
-if (!(whiteMax < notWhiteMin)) throw new Error(`CIE white/not-white overlap on the yellow % axis: ${whiteMax} vs ${notWhiteMin}`);
+if (!(whiteMax < notWhiteMin)) throw new Error(`CIE white/not-white overlap on the non-white axis: ${whiteMax} vs ${notWhiteMin}`);
 const YLINE = Math.round((whiteMax + notWhiteMin) / 2 * 10) / 10;
 
 // ---- country flags (popup) ---------------------------------------------------
@@ -229,7 +229,7 @@ for (const c of cheeses) {
 
 const score = line => ({ yellow: cheeses.filter(c => c.y >= line).length, white: cheeses.filter(c => c.y < line).length });
 const yellowScore = { yellow: cheeses.filter(c => !c.cie.white).length, white: cheeses.filter(c => c.cie.white).length };
-const DATA = { TEAMS, YLINE, WLINE, cieSplit: { whiteMax, notWhiteMin }, cheeses, AVG, teamYellow: yellowScore, teamWhite: score(WLINE), whiteCheddar: { hex: WHITE_CHEDDAR, y: yellowPct(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
+const DATA = { TEAMS, YLINE, WLINE, cieSplit: { whiteMax, notWhiteMin }, cheeses, AVG, teamYellow: yellowScore, teamWhite: score(WLINE), whiteCheddar: { hex: WHITE_CHEDDAR, y: nonWhite(lab(WHITE_CHEDDAR)), pt: nearestPantone(lab(WHITE_CHEDDAR)) } };
 
 const tpl = fs.readFileSync(path.join(DIR, "template.html"), "utf8");
 if (!tpl.includes("/*DATA*/null")) throw new Error("template placeholder missing");
