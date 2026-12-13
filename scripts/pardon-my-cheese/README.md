@@ -1,11 +1,11 @@
 # Pardon My Cheese generator
 
-Builds `src/content/stuff/cheese-popularity-yellowness.html` (live at `/building/stuff/cheese-popularity-yellowness`).
+Builds `src/content/stuff/pardon-my-cheese.html` (live at `/building/stuff/pardon-my-cheese`).
 The page is generated: edit the files here, not the HTML in `src/content/stuff/`.
 
 ```bash
 node scripts/pardon-my-cheese/build.js        # rewrites the Stuff page
-npm run stuff:shots -- cheese-popularity-yellowness   # then refresh its thumbnail
+npm run stuff:shots -- pardon-my-cheese   # then refresh its thumbnail
 ```
 
 - `raw.json` — the 111 cheeses: `[name, origin, milk, hex, popularity, note]`. Hex is a picked typical inside color; popularity is an estimated 0–100 index (see the page's notes).

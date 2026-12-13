@@ -5,7 +5,7 @@ const path = require("path");
 const DIR = __dirname;
 const PANTONE = JSON.parse(fs.readFileSync(path.join(DIR, "pantone-tcx.json"), "utf8"));
 // Default output is the live Stuff page; pass a path to write somewhere else.
-const OUT = process.argv[2] || path.join(DIR, "..", "..", "src", "content", "stuff", "cheese-popularity-yellowness.html");
+const OUT = process.argv[2] || path.join(DIR, "..", "..", "src", "content", "stuff", "pardon-my-cheese.html");
 
 // Cheese list: [name, origin, milk, hex, popularity, note]
 const RAW = JSON.parse(fs.readFileSync(path.join(DIR, "raw.json"), "utf8"));

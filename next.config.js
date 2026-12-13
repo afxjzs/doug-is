@@ -28,6 +28,18 @@ const nextConfig = {
 				destination: "/building/mvps/:path*",
 				statusCode: 301,
 			},
+			// The cheese chart was renamed "Pardon My Cheese" (December 2026);
+			// the old URL and its OG image follow.
+			{
+				source: "/building/stuff/cheese-popularity-yellowness",
+				destination: "/building/stuff/pardon-my-cheese",
+				statusCode: 301,
+			},
+			{
+				source: "/building/stuff/cheese-popularity-yellowness/:path*",
+				destination: "/building/stuff/pardon-my-cheese/:path*",
+				statusCode: 301,
+			},
 		]
 	},
 
