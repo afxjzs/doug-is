@@ -1,5 +1,6 @@
 import posthog from "posthog-js"
 import type { AnalyticsProvider, AnalyticsEvent } from "../types"
+import { POSTHOG_UI_HOST, posthogApiHost } from "../posthog-hosts"
 
 /**
  * PostHog Analytics Provider Implementation
@@ -12,8 +13,7 @@ export class PostHogProvider implements AnalyticsProvider {
 
 	constructor() {
 		this.apiKey = process.env.NEXT_PUBLIC_POSTHOG_KEY
-		this.host =
-			process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
+		this.host = posthogApiHost()
 		// Initialize eagerly so tracking is ready before child useEffects fire
 		this.initialize()
 	}
@@ -55,6 +55,7 @@ export class PostHogProvider implements AnalyticsProvider {
 		try {
 			posthog.init(this.apiKey, {
 				api_host: this.host,
+				ui_host: POSTHOG_UI_HOST,
 				defaults: "2025-05-24", // Required configuration snapshot date
 				person_profiles: "always", // Allow anonymous events to be processed
 				loaded: (posthog) => {

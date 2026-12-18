@@ -11,8 +11,10 @@ PostHog is used for comprehensive event tracking and user analytics.
 **Required Variables:**
 ```bash
 NEXT_PUBLIC_POSTHOG_KEY=your_posthog_project_api_key
-NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com  # Optional: defaults to US cloud
+NEXT_PUBLIC_POSTHOG_HOST=https://t.doug.is  # Optional: defaults to the t.doug.is reverse proxy
 ```
+
+Events go through PostHog's managed reverse proxy at `t.doug.is`, so ad blockers that block `*.posthog.com` don't drop them. The proxy is set up in PostHog under Organization settings → Proxy. Both PostHog setups (the site provider and the `/building/stuff` loader) take their hosts from `src/lib/analytics/posthog-hosts.ts`, which also sets `ui_host` to `https://us.posthog.com` so PostHog's own links still open the PostHog app. If `NEXT_PUBLIC_POSTHOG_HOST` is set, it wins over the proxy default.
 
 
 

@@ -73,13 +73,18 @@ describe("buildAnalytics", () => {
 		expect(out).toContain('"autocapture":false')
 	})
 
-	it("defaults to the US ingest host and honours an override", () => {
+	it("defaults to the t.doug.is reverse proxy and honours an override", () => {
 		process.env.NEXT_PUBLIC_POSTHOG_KEY = KEY
 		delete process.env.NEXT_PUBLIC_POSTHOG_HOST
-		expect(buildAnalytics("s")).toContain('"api_host":"https://us.i.posthog.com"')
+		expect(buildAnalytics("s")).toContain('"api_host":"https://t.doug.is"')
 
 		process.env.NEXT_PUBLIC_POSTHOG_HOST = "https://eu.i.posthog.com"
 		expect(buildAnalytics("s")).toContain('"api_host":"https://eu.i.posthog.com"')
+	})
+
+	it("points PostHog's own links at the PostHog app, not the proxy", () => {
+		process.env.NEXT_PUBLIC_POSTHOG_KEY = KEY
+		expect(buildAnalytics("s")).toContain('"ui_host":"https://us.posthog.com"')
 	})
 
 	it("warns loudly and emits no script when the key is missing", () => {

@@ -13,6 +13,7 @@
 import { promises as fs } from "fs"
 import path from "path"
 import { getSiteUrl } from "@/lib/utils/domain-detection"
+import { POSTHOG_UI_HOST, posthogApiHost } from "@/lib/analytics/posthog-hosts"
 
 export const STUFF_DIR = path.join(process.cwd(), "src", "content", "stuff")
 
@@ -197,8 +198,7 @@ const POSTHOG_SNIPPET = `!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e.
 
 export function buildAnalytics(slug: string): string {
 	const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
-	const host =
-		process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
+	const host = posthogApiHost()
 
 	// A missing key must be loud at build time. Silently shipping a page that
 	// never reports is exactly the failure that goes unnoticed for months.
@@ -211,6 +211,7 @@ export function buildAnalytics(slug: string): string {
 
 	const config = {
 		api_host: host,
+		ui_host: POSTHOG_UI_HOST,
 		defaults: "2025-05-24",
 		person_profiles: "always",
 		capture_pageview: false,
