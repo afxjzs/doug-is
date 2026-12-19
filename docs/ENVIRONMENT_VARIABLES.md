@@ -14,7 +14,7 @@ NEXT_PUBLIC_POSTHOG_KEY=your_posthog_project_api_key
 NEXT_PUBLIC_POSTHOG_HOST=https://t.doug.is  # Optional: defaults to the t.doug.is reverse proxy
 ```
 
-Events go through PostHog's managed reverse proxy at `t.doug.is`, so ad blockers that block `*.posthog.com` don't drop them. The proxy is set up in PostHog under Organization settings → Proxy. Both PostHog setups (the site provider and the `/building/stuff` loader) take their hosts from `src/lib/analytics/posthog-hosts.ts`, which also sets `ui_host` to `https://us.posthog.com` so PostHog's own links still open the PostHog app. If `NEXT_PUBLIC_POSTHOG_HOST` is set, it wins over the proxy default.
+Events go through PostHog's managed reverse proxy at `t.doug.is`, so ad blockers that block `*.posthog.com` don't drop them. The proxy is set up in PostHog under Organization settings → Proxy. Both PostHog setups (the site provider and the `/building/stuff` loader) take their hosts from `src/lib/analytics/posthog-config.ts`, which also sets `ui_host` to `https://us.posthog.com` so PostHog's own links still open the PostHog app. If `NEXT_PUBLIC_POSTHOG_HOST` is set, it wins over the proxy default.
 
 
 
@@ -30,8 +30,11 @@ The PostHog implementation includes privacy-friendly defaults:
 - Session recording disabled
 - Console log recording disabled  
 - Respects Do Not Track headers
-- Person profiles only for identified users
+- Autocapture off; pageviews and events are sent by hand
+- Person profiles for every visitor (`person_profiles: "always"`)
 - No default opt-out (users can opt-out if needed)
+
+**Web vitals:** both setups send Core Web Vitals (LCP, INP, CLS, FCP) as `$web_vitals` events, set by `POSTHOG_CAPTURE_PERFORMANCE` in `src/lib/analytics/posthog-config.ts`. The code setting overrides PostHog's project toggle. posthog-js sends nothing from a browser it takes for a bot (`navigator.webdriver`, headless user agents), so `e2e-tests/posthog-web-vitals.spec.ts` poses as a normal visitor; run it with `npx playwright test e2e-tests/posthog-web-vitals.spec.ts --project=chromium` against a running `./start.sh`.
 
 ### Vercel Analytics
 
