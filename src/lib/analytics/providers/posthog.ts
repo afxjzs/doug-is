@@ -1,6 +1,10 @@
 import posthog from "posthog-js"
 import type { AnalyticsProvider, AnalyticsEvent } from "../types"
-import { POSTHOG_UI_HOST, posthogApiHost } from "../posthog-hosts"
+import {
+	POSTHOG_CAPTURE_PERFORMANCE,
+	POSTHOG_UI_HOST,
+	posthogApiHost,
+} from "../posthog-config"
 
 /**
  * PostHog Analytics Provider Implementation
@@ -76,8 +80,8 @@ export class PostHogProvider implements AnalyticsProvider {
 				respect_dnt: true, // Respect Do Not Track headers
 				opt_out_capturing_by_default: false,
 				enable_recording_console_log: false, // Privacy compliance
-				autocapture: false, // Disable autocapture to prevent web vitals issues
-				capture_performance: false, // Disable automatic performance tracking
+				autocapture: false,
+				capture_performance: POSTHOG_CAPTURE_PERFORMANCE, // Web vitals on
 				// Let PostHog auto-generate distinct_id for anonymous users
 			})
 

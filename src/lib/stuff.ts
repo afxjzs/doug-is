@@ -13,7 +13,11 @@
 import { promises as fs } from "fs"
 import path from "path"
 import { getSiteUrl } from "@/lib/utils/domain-detection"
-import { POSTHOG_UI_HOST, posthogApiHost } from "@/lib/analytics/posthog-hosts"
+import {
+	POSTHOG_CAPTURE_PERFORMANCE,
+	POSTHOG_UI_HOST,
+	posthogApiHost,
+} from "@/lib/analytics/posthog-config"
 
 export const STUFF_DIR = path.join(process.cwd(), "src", "content", "stuff")
 
@@ -219,7 +223,7 @@ export function buildAnalytics(slug: string): string {
 		disable_session_recording: true,
 		respect_dnt: true,
 		autocapture: false,
-		capture_performance: false,
+		capture_performance: POSTHOG_CAPTURE_PERFORMANCE,
 	}
 	// The slug rides along so these one-offs can be told apart in PostHog.
 	const props = { page_type: "stuff", stuff_slug: slug }
