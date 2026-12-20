@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameCal: your team's games in your calendar</title>
+<meta name="description" content="Pick a team, subscribe once, and its games show up in Apple Calendar, Google Calendar or Outlook, in the team's colors. NFL, NBA, NHL and the college football postseason.">
+<style>
+  :root {
+    --bg: #f5f1ea;
+    --card: #fffdf9;
+    --ink: #1c2333;
+    --muted: #5d6475;
+    --line: #e2dbcf;
+    --accent: #e8572a;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 72px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 48px; height: 48px; flex: none; }
+  h1 { margin: 0; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; font-weight: 850; letter-spacing: -.02em; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 60ch; margin: 14px 0 22px; }
+  .cta {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff;
+    font-weight: 750; text-decoration: none; padding: 12px 20px; border-radius: 12px;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .cta:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgba(232, 87, 42, .7); }
+  .cta:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+  figure { margin: 0; }
+  .shot {
+    display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(28, 35, 51, .04), 0 18px 40px -22px rgba(28, 35, 51, .35);
+    background: var(--card);
+  }
+  .hero { margin: 36px 0 12px; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  h2 { font-size: 24px; margin: 48px 0 10px; letter-spacing: -.01em; }
+  ul { padding-left: 22px; margin: 0; }
+  li { margin: 6px 0; }
+  li strong { font-weight: 700; }
+  .pair { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 36px; }
+  @media (max-width: 720px) { .pair { grid-template-columns: 1fr; } .pair .phone { max-width: 320px; } }
+  p { max-width: 68ch; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="24" rx="5" fill="#e8572a"/><rect x="3" y="5" width="26" height="8" rx="4" fill="#1c2333"/><rect x="3" y="10" width="26" height="3" fill="#1c2333"/><circle cx="16" cy="21" r="4" fill="#fff"/></svg>
+    <h1>GameCal</h1>
+  </header>
+  <p class="lede">Your team's games in your calendar. Pick a team, subscribe once, and the schedule keeps itself up to date when games move or get flexed.</p>
+  <a class="cta" href="https://gamecal.afx.cc/">Open GameCal</a>
+
+  <figure class="hero">
+    <img class="shot" src="/images/stuff/gamecal/nfl-desktop.png" width="1200" height="750"
+      alt="GameCal with the NFL tab open: NFL National Games as a special calendar, teams grouped by division with their colors, and the Patriots picked in navy.">
+    <figcaption>Teams are grouped by division in their own colors. Each pick gets its own calendar link.</figcaption>
+  </figure>
+
+  <h2>What it does</h2>
+  <ul>
+    <li><strong>One calendar per team.</strong> Each team gets its own link, so it gets its own color and on/off switch in your calendar app. You can combine several into one calendar if you'd rather.</li>
+    <li><strong>Team colors.</strong> Apple Calendar picks up the team's color when you subscribe. When a team's main color is close to black, like the Bruins', it uses the second color instead.</li>
+    <li><strong>Special calendars.</strong> NFL National Games (every game that has the TV to itself: night games, holidays, games abroad, the playoffs), the College Football Playoff, and every bowl game.</li>
+    <li><strong>You choose the notes.</strong> TV channels, venue and an ESPN link by default. Ticket prices for any league, and for football also records, the betting line and the forecast.</li>
+    <li><strong>Played games stay.</strong> Last week's game is still there when you want to look back.</li>
+  </ul>
+
+  <div class="pair">
+    <figure>
+      <img class="shot" src="/images/stuff/gamecal/nhl-desktop.png" width="1200" height="750" loading="lazy"
+        alt="GameCal with the Boston Bruins picked: the button turns Bruins gold, and the Coming up list shows their next five games with TV channels.">
+      <figcaption>The Bruins' calendar is gold, since their black would look like an uncolored calendar.</figcaption>
+    </figure>
+    <figure class="phone">
+      <img class="shot" src="/images/stuff/gamecal/phone.png" width="780" height="1688" loading="lazy"
+        alt="GameCal on a phone, with the NFL tab open and the Patriots picked.">
+      <figcaption>It works on a phone too.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Leagues</h2>
+  <p>NFL, NBA, NHL, and the college football postseason. MLB comes back when the lockout ends. There's a request form for anything else, which sends requests to my phone.</p>
+
+  <h2>How it works</h2>
+  <p>Schedules come from ESPN every three hours and land in a Postgres database on my home server. Each calendar is a plain .ics link, and the link itself holds the settings, so there are no accounts. If ESPN sends something that looks wrong, like half a season missing, the update is refused and your calendar keeps its games.</p>
+
+  <p><a class="cta" href="https://gamecal.afx.cc/">Pick your team</a></p>
+</main>
+</body>
+</html>
