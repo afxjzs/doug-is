@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Which NFL Teams Get the Women's Gear?</title>
+<meta name="description" content="Women's items on NFL Shop, charted against each team's total fans, female fans and female share for all 32 teams." />
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--mut:light-dark(#5c5c5c,#a6a6a6);--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);--rest:light-dark(#d5dae0,#434a52);--s1:light-dark(#84b9f3,#1757ac);--s2:light-dark(#257de0,#338ced);--s3:light-dark(#0e3d7e,#b6d5f8);--items:light-dark(#f47230,#e76624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 18px 56px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.08;margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:23px;line-height:1.2;margin:48px 0 6px}
+p{margin:0 0 14px;max-width:68ch}.mut{color:var(--mut);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border:1px solid var(--axis);border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,.dot:focus-visible{outline:3px solid var(--s2);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin:8px 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}.key .sq{border-radius:3px}
+#plot{display:block;width:100%;height:500px}
+#plot text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--mut)}#plot .lab{fill:var(--ink);font-weight:600}
+.dot{cursor:pointer;stroke:var(--bg);stroke-width:2}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.45;max-width:240px}#tip b{font-size:14px}
+#take{min-height:3em}
+.row{display:grid;grid-template-columns:104px minmax(0,1.25fr) 48px minmax(0,1fr);gap:4px 14px;align-items:center;padding:7px 0;border-top:1px solid var(--grid);font-size:14px;font-variant-numeric:tabular-nums}
+.head{border:0;color:var(--mut);font-size:13px;align-items:end}
+.row b{font-weight:600}.bar{height:12px;display:flex;gap:2px}.bar span{height:100%;border-radius:0 3px 3px 0}.val{color:var(--mut);font-size:13px;white-space:nowrap}
+@media(max-width:600px){#plot{height:430px}.row{grid-template-columns:82px minmax(0,1.15fr) 38px minmax(0,1fr);gap:2px 9px;font-size:13px}}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Which NFL Teams Get the Women's Gear?</h1>
+<p>NFL Shop lists 1,469 women's items for the Lions and 453 for the Panthers. A team's share of female fans tells you almost nothing about where it lands. Its social following tells you more.</p>
+
+<div class="btns" id="xs" role="group" aria-label="Compare women's items with"></div>
+<p id="take" aria-live="polite"></p>
+<div class="key"><span>Color is female share of fans:</span><span><i style="background:var(--s1)"></i>Under 30%</span><span><i style="background:var(--s2)"></i>30% to 32.9%</span><span><i style="background:var(--s3)"></i>33% and up</span><span>Bigger dot, more female fans</span></div>
+<svg id="plot" role="group" aria-label="Scatter plot of women's items on NFL Shop by team"></svg>
+<p class="mut">The line is the trend across 29 teams. Teams above it have more women's items than the trend predicts. Tap a dot for its numbers.</p>
+
+<h2>All 32 Teams, Side by Side</h2>
+<div class="btns" id="sorts" role="group" aria-label="Sort teams by"></div>
+<div class="key"><span><i class="sq" style="background:var(--s2)"></i>Female fans</span><span><i class="sq" style="background:var(--rest)"></i>Other fans</span><span><i class="sq" style="background:var(--items)"></i>Women's items</span></div>
+<div id="rows"></div>
+
+<h2>Where the Numbers Come From</h2>
+<p><b>Women's items.</b> Counted on <a href="https://www.nflshop.com">NFL Shop</a> on December 23, 2026. The counts include some unisex items and change daily. The Giants, Commanders and Chargers are missing because the store stopped loading pages before I got to them.</p>
+<p><b>Fans and female share.</b> Estimates from <a href="https://rascasse.com/listings/us/most-popular-nfl-teams">Rascasse</a>, built from search, social, sponsorship and event signals. It is not a survey, and Rascasse does not say how it works out female share. One person can count for several teams. Its female share averages about 32%, while a 2025 SSRS poll put women at 47% of NFL fans, so trust the order more than the totals. Female fans here is total fans times female share.</p>
+<p><b>Social followers.</b> Instagram, Facebook, X and TikTok combined, December 2026, from <a href="https://bolavip.com/en/nfl/nfl-teams-ranked-by-fan-support-on-social-media">Bolavip</a>.</p>
+</div>
+<div id="tip" hidden></div>
+<script>
+{
+// team, fans, female %, followers (millions), women's items (null = not counted)
+const T=[["Patriots",52298834,32.8,18.5,853],["Steelers",50936464,31.7,16.4,902],["Seahawks",45751175,32.4,11.8,760],["Packers",44135099,31,11.7,1008],["Broncos",36332122,28.6,9.5,758],["Bears",30593274,31.1,10.1,688],["Bills",30121142,29.1,9,1076],["Chiefs",27901968,40.2,15.7,1140],["Eagles",27301907,39,18.3,1235],["Ravens",27075723,28,9.1,820],["Lions",25366223,29,9.4,1469],["Cowboys",21270021,33,20.4,1418],["Buccaneers",20455415,32,6,847],["49ers",20028571,30.5,12.9,1330],["Bengals",19950234,29.3,7.4,719],["Commanders",19401999,29.3,5.7,null],["Browns",18326445,33.8,6.6,658],["Vikings",17977465,28.1,6.8,917],["Dolphins",17601682,32.8,7.2,937],["Rams",16401745,30,6.6,825],["Raiders",15140648,30.2,8.8,849],["Giants",15076083,30.1,10.3,null],["Texans",14427288,36.2,7.4,555],["Panthers",13117257,35.7,8.5,453],["Saints",12830185,33.8,8.9,1077],["Colts",12378157,36,5.6,786],["Falcons",12184960,30.2,7.2,892],["Cardinals",11079787,28.5,4.6,657],["Jets",10391654,31.1,5.6,698],["Titans",9553980,30.4,4.5,525],["Jaguars",8934117,27.8,3.5,753],["Chargers",4183159,21.7,5.7,null]]
+ .map(([n,f,s,o,i])=>({n,fans:f/1e6,share:s,soc:o,items:i,women:f*s/1e8}));
+const $=i=>document.getElementById(i),M=v=>v.toFixed(1)+'M',P=v=>v.toFixed(1)+'%';
+const X={
+ fans:{b:'Total fans',ax:'Total fans, millions',f:M,t:'More fans helps a little. The Patriots and Steelers have the most fans on this list and sit near the middle for items.'},
+ women:{b:'Female fans',ax:'Female fans, millions',f:M,t:'The Lions, Cowboys and 49ers have the most items but rank 11th, 12th and 15th in female fans. The Seahawks rank 3rd and get fewer items than most teams.'},
+ share:{b:'Female share',ax:'Female share of fans, %',f:P,t:'Almost no link. The Texans and Panthers have two of the five highest female shares and two of the three smallest selections.'},
+ soc:{b:'Social followers',ax:'Social followers, millions',f:M,t:'The closest match of the four, though it still explains only about a third of the difference between teams. The Lions sit far above the line and the Panthers far below it.'}};
+const col=s=>s<30?'var(--s1)':s<33?'var(--s2)':'var(--s3)';
+const D=T.filter(d=>d.items!==null);let cur='women',sort='items';
+function fit(k){const n=D.length,mx=D.reduce((a,d)=>a+d[k],0)/n,my=D.reduce((a,d)=>a+d.items,0)/n;let a=0,b=0,c=0;
+ for(const d of D){a+=(d[k]-mx)*(d.items-my);b+=(d[k]-mx)**2;c+=(d.items-my)**2}return{m:a/b,c:my-a/b*mx,r:a/Math.sqrt(b*c)}}
+function info(d){return `<b>${d.n}</b><br>Women's items: ${d.items===null?'not counted':d.items.toLocaleString('en-US')}<br>Total fans: ${M(d.fans)}<br>Female fans: ${M(d.women)}<br>Female share: ${P(d.share)}<br>Social followers: ${M(d.soc)}`}
+function show(d,x,y){const t=$('tip');t.innerHTML=info(d);t.hidden=false;t.style.left=Math.max(8,Math.min(x+14,innerWidth-t.offsetWidth-8))+'px';t.style.top=(y+14+t.offsetHeight>innerHeight?y-t.offsetHeight-14:y+14)+'px'}
+const hide=()=>{$('tip').hidden=true};
+function draw(){
+ const s=$('plot'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const L=46,R=16,TP=26,B=46,xs=D.map(d=>d[cur]),lo=cur==='share'?26:0,step=cur==='share'?2:cur==='fans'?10:cur==='soc'?5:3,hi=Math.ceil(Math.max(...xs)*1.04/step)*step;
+ const x=v=>L+(v-lo)/(hi-lo)*(W-L-R),y=v=>H-B-v/1600*(H-TP-B),r=d=>5+Math.sqrt(d.women)*(W<600?1.5:2.4),F=fit(cur);
+ let h=`<text x="0" y="12">Women's items on NFL Shop</text>`;
+ for(let v=0;v<=1600;v+=400)h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v?'--grid':'--axis'})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString('en-US')}</text>`;
+ for(let v=lo;v<=hi+.01;v+=step)h+=`<text x="${x(v)}" y="${H-B+20}" text-anchor="middle">${v}</text>`;
+ h+=`<text x="${W-R}" y="${H-4}" text-anchor="end">${X[cur].ax}</text><line x1="${x(lo)}" y1="${y(F.m*lo+F.c)}" x2="${x(hi)}" y2="${y(F.m*hi+F.c)}" stroke="var(--mut)" stroke-width="2"/>`;
+ const S=[...D].sort((a,b)=>b.women-a.women);
+ S.forEach(d=>h+=`<circle class="dot" tabindex="0" role="img" aria-label="${d.n}: ${d.items} women's items, ${X[cur].b.toLowerCase()} ${X[cur].f(d[cur])}" data-i="${T.indexOf(d)}" cx="${x(d[cur])}" cy="${y(d.items)}" r="${r(d)}" fill="${col(d.share)}"/>`);
+ // Label the teams furthest from the line first, and skip any label with no clear space.
+ const box=D.map(d=>{const q=r(d);return[x(d[cur])-q,y(d.items)-q,x(d[cur])+q,y(d.items)+q]}),hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+ [...D].sort((a,b)=>Math.abs(b.items-F.m*b[cur]-F.c)-Math.abs(a.items-F.m*a[cur]-F.c)).forEach(d=>{const w=d.n.length*7.6+2,cx=x(d[cur]),cy=y(d.items),q=r(d)+4;
+  for(const[a,b]of[[cx+q,cy-7],[cx-q-w,cy-7],[cx-w/2,cy-q-13],[cx-w/2,cy+q]]){const k=[a,b,a+w,b+14];if(k[0]<L||k[2]>W||k[1]<16||k[3]>H-B||box.some(z=>hit(k,z)))continue;box.push(k);h+=`<text class="lab" x="${a}" y="${b+11}" pointer-events="none">${d.n}</text>`;break}});
+ s.innerHTML=h;
+ $('take').innerHTML=`<b>Correlation with women's items: ${F.r.toFixed(2)}.</b> ${X[cur].t}`;
+}
+function rows(){
+ const mf=Math.max(...T.map(d=>d.fans)),mi=Math.max(...D.map(d=>d.items));
+ $('rows').innerHTML='<div class="row head"><span>Team</span><span>Fans (female / total)</span><span>Share</span><span>Items</span></div>'+[...T].sort((a,b)=>(b[sort]??-1)-(a[sort]??-1)).map(d=>`<div class="row"><b>${d.n}</b><div><div class="bar"><span style="width:${d.women/mf*100}%;background:var(--s2);border-radius:0"></span><span style="width:${(d.fans-d.women)/mf*100}%;background:var(--rest)"></span></div><span class="val">${M(d.women)} / ${M(d.fans)}</span></div><span>${Math.round(d.share)}%</span><div>${d.items===null?'<span class="val">Not counted</span>':`<div class="bar"><span style="width:${d.items/mi*100}%;background:var(--items)"></span></div><span class="val">${d.items.toLocaleString('en-US')}</span>`}</div></div>`).join('')}
+function btns(id,o,get,set){const paint=()=>[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===get()));
+ $(id).innerHTML=o.map(([k,t])=>`<button type="button" data-k="${k}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){hide();set(b.dataset.k);paint()}};paint()}
+btns('xs',['women','fans','share','soc'].map(k=>[k,X[k].b]),()=>cur,k=>{cur=k;draw()});
+btns('sorts',[['items',"Women's items"],['women','Female fans'],['fans','Total fans'],['share','Female share']],()=>sort,k=>{sort=k;rows()});
+const p=$('plot');
+// Nearest dot within reach, so small dots are easy to hit with a finger.
+const near=e=>{let b=null,m=26;for(const c of p.querySelectorAll('.dot')){const q=c.getBoundingClientRect(),z=Math.hypot(e.clientX-q.x-q.width/2,e.clientY-q.y-q.height/2);if(z<m){m=z;b=c}}return b};
+const on=e=>{const c=near(e);c?show(T[c.dataset.i],e.clientX,e.clientY):hide()};
+p.onpointermove=on;p.onpointerdown=on;p.onpointerleave=e=>{if(e.pointerType==='mouse')hide()};
+p.addEventListener('focusin',e=>{if(e.target.matches('.dot:focus-visible')){const q=e.target.getBoundingClientRect();show(T[e.target.dataset.i],q.right,q.top)}});p.addEventListener('focusout',hide);addEventListener('scroll',hide,{passive:true});
+rows();const ro=new ResizeObserver(draw);ro.observe(p);
+}
+</script>
+</body>
+</html>
